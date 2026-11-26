@@ -1,0 +1,17 @@
+{
+  "rules": {
+    "isles": {
+      "p": {
+        ".read": true,
+        "$id": {
+          ".write": true,
+          ".validate": "$id.length <= 24 && newData.hasChildren(['x','y','t'])",
+          "x": {".validate": "newData.isNumber()"},
+          "y": {".validate": "newData.isNumber()"},
+          "t": {".validate": "newData.isNumber()"},
+          "$other": {".validate": "true"}
+        }
+      }
+    }
+  }
+}

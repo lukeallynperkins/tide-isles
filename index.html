@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Tide Isles</title>
+<meta name="theme-color" content="#0a2a52">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#0a2a52}
+  body{font-family:ui-rounded,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+  canvas#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+  .ui{position:fixed;pointer-events:none;z-index:2}
+  #top{left:0;right:0;top:0;padding:max(8px,env(safe-area-inset-top)) 10px 0;display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+  .chip{background:rgba(8,20,40,.72);border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:7px 12px;font-weight:700;font-size:14px;white-space:nowrap;pointer-events:auto}
+  #goal{left:10px;right:110px;top:52px;background:rgba(8,20,40,.78);border:1px solid rgba(255,214,90,.55);border-radius:14px;padding:8px 12px;font-size:14px;line-height:1.35}
+  #goal b{color:#ffd23f}
+  #mini{right:10px;top:48px;width:92px;height:92px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:#081428;pointer-events:auto}
+  #bl{left:10px;bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+  #bl button,#photo{pointer-events:auto}
+  button{font:inherit;font-weight:800;border:0;border-radius:16px;color:#08142a;background:#ffd23f;cursor:pointer;padding:12px 16px;font-size:16px}
+  button:active{transform:scale(.97)}
+  button.alt{background:rgba(8,20,40,.8);color:#fff;border:1px solid rgba(255,255,255,.25)}
+  #photo{right:14px;bottom:max(16px,env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;font-size:40px;padding:0;display:none;
+    box-shadow:0 0 0 6px rgba(255,210,63,.3)}
+  #photo small{display:block;font-size:12px;margin-top:-2px}
+  #prompt{left:50%;transform:translateX(-50%);bottom:max(120px,calc(env(safe-area-inset-bottom) + 110px));display:none}
+  #prompt button{pointer-events:auto;font-size:18px;padding:14px 22px}
+  #toast{left:50%;top:104px;transform:translate(-50%,-30px);background:#ffd23f;color:#08142a;font-weight:800;padding:10px 18px;border-radius:99px;opacity:0;transition:all .25s;max-width:92vw;text-align:center;z-index:9}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  #flash{inset:0;background:#fff;opacity:0;transition:opacity .35s;z-index:8}
+  .ov{position:fixed;inset:0;z-index:10;background:rgba(4,12,28,.88);display:none;overflow:auto;padding:16px 14px 30px}
+  .ov.on{display:block}
+  .box{max-width:520px;margin:0 auto}
+  .box h1,.box h2{margin:0 0 6px}
+  .box p{color:#c9d8f0;line-height:1.5;margin:0 0 12px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .card{background:#10244a;border:1px solid #28427a;border-radius:14px;padding:10px 4px;text-align:center}
+  .card .e{font-size:34px;line-height:1.2}
+  .card .e.q{filter:brightness(0);opacity:.45}
+  .card .n{font-size:12px;font-weight:800;margin-top:2px}
+  .card .h{font-size:10px;color:#8fb0e6;margin-top:2px;line-height:1.25;padding:0 3px}
+  .card.got{border-color:#ffd23f}
+  .steps{margin:0 0 14px;padding-left:20px;color:#dbe7fa;line-height:1.6}
+  .slots{display:flex;gap:10px;justify-content:center;margin:10px 0 12px}
+  .slot{width:64px;height:72px;border-radius:14px;background:#0a1630;border:2px solid #28427a;font-size:34px;display:flex;align-items:center;justify-content:center;flex-direction:column}
+  .slot small{font-size:11px;color:#8fb0e6;margin-top:-4px}
+  .tray{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 12px}
+  .tray button{padding:10px 0;font-size:26px;background:#16305f;color:#fff;border:1px solid #28427a}
+  .row{display:flex;gap:8px}.row>*{flex:1}
+  .sub{font-size:13px;color:#8fb0e6}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="ui" id="top"><span class="chip" id="clock">☀️ Day 1</span><span class="chip" id="who">👤 Solo</span><span class="chip" id="gcount">📖 0/20</span></div>
+<div class="ui" id="goal"></div>
+<canvas class="ui" id="mini" width="92" height="92"></canvas>
+<div class="ui" id="bl"><button class="alt" id="bGuide">📖 Guide</button><button class="alt" id="bMap">🗺️ Map</button></div>
+<button class="ui" id="photo" aria-label="Take photo">📷<small id="pl">Photo</small></button>
+<div class="ui" id="prompt"><button id="pbtn"></button></div>
+<div class="ui" id="toast"></div>
+<div class="ui" id="flash"></div>
+
+<div class="ov" id="welcome"><div class="box">
+  <h1>🏝️ Tide Isles</h1>
+  <p>You washed ashore on a chain of wild islands with nothing but a camera. Explore, find the creatures that live here, and fill your Field Guide.</p>
+  <ol class="steps">
+    <li><b>Walk:</b> touch and drag anywhere on the screen (or use arrow keys). Step into the water and you sail.</li>
+    <li><b>Photograph:</b> when a creature is close, tap the 📷 button. Shy ones need you to hold still.</li>
+    <li><b>Follow the goal</b> at the top of the screen. It points you to what to do next.</li>
+  </ol>
+  <p class="sub">Everyone who plays sees the same islands, the same day and night, and the same creatures at the same times. Meet up with friends and compare what you find!</p>
+  <button id="bStart" style="width:100%;font-size:20px;padding:16px">Start exploring</button>
+</div></div>
+
+<div class="ov" id="guide"><div class="box">
+  <h2 id="gt">Field Guide</h2>
+  <p class="sub">Silhouettes are creatures you haven't found yet. The hints tell you where and when to look.</p>
+  <div class="grid" id="gg"></div>
+  <h2 style="margin-top:18px">Tide Stones</h2>
+  <p class="sub" id="gj"></p>
+  <button id="gx" style="width:100%;margin-top:10px">Close</button>
+</div></div>
+
+<div class="ov" id="map"><div class="box" style="text-align:center">
+  <h2>Island map</h2>
+  <canvas id="bigmap" width="340" height="340" style="width:100%;max-width:340px;border-radius:14px;border:2px solid #28427a;background:#081428"></canvas>
+  <p class="sub" style="margin-top:8px">The map fills in as you explore. Yellow dot is you, white dots are friends.</p>
+  <button id="mx" style="width:100%">Close</button>
+</div></div>
+
+<div class="ov" id="altar"><div class="box" style="text-align:center">
+  <h2>⛩️ The Tide Altar</h2>
+  <p>Three Tide Stones glow on faraway islands. Each shows one symbol, and the symbols change every few minutes. Enter what each stone shows to call the sea guardian.</p>
+  <div class="slots" id="as"></div>
+  <div class="tray" id="at"></div>
+  <p class="sub" id="am"></p>
+  <div class="row"><button class="alt" id="aclear">Clear</button><button id="aoffer">Make the offering</button></div>
+  <button class="alt" id="ax" style="width:100%;margin-top:8px">Close</button>
+</div></div>
+
+<script>
+//WORLD_START
+const N=128;
+function hash2(x,y,s){let h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(s|0,1274126177);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
+function vnoise(x,y,s){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+  const a=hash2(xi,yi,s),b=hash2(xi+1,yi,s),c=hash2(xi,yi+1,s),d=hash2(xi+1,yi+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+function fbm(x,y,s){return vnoise(x,y,s)*0.55+vnoise(x*2,y*2,s+1)*0.3+vnoise(x*4,y*4,s+2)*0.15}
+const HAB=['deep','shallow','sand','meadow','jungle','highland','peak'];
+const CENTERS=[[64,64,27,1],[25,30,15,.55],[100,28,16,.6],[24,98,15,.55],[102,100,17,.6],[64,14,11,.5],[12,64,10,.5],[115,64,11,.5],[60,114,11,.5]];
+const SP=[
+ {id:'crab',n:'Hermit crab',e:'🦀',h:['sand'],t:'any',r:0,hint:'Scuttles along sandy beaches.'},
+ {id:'turtle',n:'Sea turtle',e:'🐢',h:['sand','shallow'],t:'day',r:0,hint:'Sunbathes on beaches by day.'},
+ {id:'lizard',n:'Sun lizard',e:'🦎',h:['meadow','sand'],t:'day',r:0,hint:'Basks in sunny meadows.'},
+ {id:'rabbit',n:'Clover rabbit',e:'🐇',h:['meadow'],t:'day',r:0,hint:'Hops through meadows by day.'},
+ {id:'puffer',n:'Puffer fish',e:'🐡',h:['shallow'],t:'any',r:0,hint:'Floats in the shallow lagoons.'},
+ {id:'flamingo',n:'Flamingo',e:'🦩',h:['shallow'],t:'day',r:0,hint:'Wades in shallow water by day.'},
+ {id:'parrot',n:'Rainbow parrot',e:'🦜',h:['jungle'],t:'day',r:0,hint:'Squawks in the jungle by day.'},
+ {id:'monkey',n:'Jungle monkey',e:'🐒',h:['jungle'],t:'day',r:0,hint:'Swings through the jungle by day.'},
+ {id:'frog',n:'Glow frog',e:'🐸',h:['jungle','meadow'],t:'night',r:0,hint:'Croaks in the dark, jungle or meadow.'},
+ {id:'beetle',n:'Lantern beetle',e:'🪲',h:['jungle'],t:'night',r:0,hint:'Glows in the jungle at night.'},
+ {id:'owl',n:'Moon owl',e:'🦉',h:['meadow','jungle'],t:'night',r:0,hint:'Hoots in the woods at night.'},
+ {id:'dolphin',n:'Dolphin',e:'🐬',h:['deep'],t:'day',r:0,hint:'Leaps in the open sea by day.'},
+ {id:'goat',n:'Cliff goat',e:'🐐',h:['highland'],t:'day',r:0,hint:'Climbs the rocky highlands.'},
+ {id:'bat',n:'Ember bat',e:'🦇',h:['highland'],t:'night',r:0,hint:'Flutters near the highlands at night.'},
+ {id:'octopus',n:'Moon octopus',e:'🐙',h:['deep'],t:'night',r:1,hint:'SHY. Deep sea, night. Hold still.'},
+ {id:'whale',n:'Blue whale',e:'🐋',h:['deep'],t:'day',r:1,hint:'SHY. Far out at sea by day. Hold still.'},
+ {id:'tiger',n:'Shadow tiger',e:'🐅',h:['jungle'],t:'night',r:1,hint:'SHY. Deep jungle, night. Hold still.'},
+ {id:'eagle',n:'Storm eagle',e:'🦅',h:['highland'],t:'day',r:1,hint:'SHY. High peaks by day. Hold still.'},
+ {id:'stag',n:'Moon stag',e:'🦌',h:['meadow'],t:'night',r:1,hint:'SHY. Quiet meadows, night. Hold still.'},
+ {id:'leviathan',n:'Tide Leviathan',e:'🐲',h:[],t:'any',r:2,lev:1,hint:'LEGEND. Call it from the Tide Altar.'}
+];
+const SYMS=['🌊','🔥','⭐','🌿','💎','🌙'];
+const DAY=10*60*1000,PER=3*60*1000;
+function brightness(now){const t=(now%DAY)/DAY;return 0.5+0.5*Math.sin(2*Math.PI*(t-0.25))}
+const isNight=now=>brightness(now)<0.35;
+function buildWorld(){
+  const T=new Uint8Array(N*N);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    let m=0;
+    for(const [cx,cy,r,hf] of CENTERS){
+      const re=r*(0.8+0.4*fbm(x*0.08,y*0.08,5)),t=1-Math.hypot(x-cx,y-cy)/re;
+      if(t>0){const v=Math.pow(t,0.9)*hf;if(v>m)m=v}
+    }
+    const e=m*0.72+fbm(x*0.07,y*0.07,11)*0.42-0.04;
+    let t;
+    if(e<0.30)t=0;else if(e<0.38)t=1;else if(e<0.43)t=2;
+    else if(e>0.86)t=6;else if(e>0.70)t=5;
+    else{const mo=fbm(x*0.09+50,y*0.09+50,21);t=(mo>0.5&&e>0.5)?4:3}
+    T[y*N+x]=t;
+  }
+  const at=(x,y)=>(x<0||y<0||x>=N||y>=N)?0:T[Math.floor(y)*N+Math.floor(x)];
+  function nearest(tx,ty,pred,maxR){
+    for(let r=0;r<(maxR||30);r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+      if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
+      const x=tx+dx,y=ty+dy;if(x>1&&y>1&&x<N-2&&y<N-2&&pred(at(x,y)))return {x:x+0.5,y:y+0.5};
+    }return null;
+  }
+  const land=t=>t>=2&&t<=5;
+  let spawn=null;for(let y=100;y>60&&!spawn;y--)if(at(64,y)===2)spawn={x:64.5,y:y+0.5};
+  if(!spawn)spawn=nearest(64,90,t=>t===2,40);
+  const stones=[{k:'N',n:'North',...nearest(64,14,land)},{k:'E',n:'East',...nearest(115,64,land)},{k:'W',n:'West',...nearest(12,64,land)}];
+  const altar=nearest(64,78,t=>t===3||t===2);
+  const lagoon=nearest(Math.floor(altar.x),Math.floor(altar.y)+2,t=>t<=1,20);
+  // nests
+  const nests=[];let id=0;
+  for(let y=2;y<N-2;y+=3)for(let x=2;x<N-2;x+=3){
+    const jx=x+Math.floor(hash2(x,y,5)*3),jy=y+Math.floor(hash2(x,y,6)*3),t=T[jy*N+jx];
+    if(t===6)continue;
+    const keep=t===0?0.025:t===1?0.12:0.4;
+    if(hash2(jx,jy,7)>keep)continue;
+    const hab=HAB[t],elig=[];SP.forEach((s,i)=>{if(!s.lev&&s.h.includes(hab))elig.push(i)});
+    if(!elig.length)continue;
+    const w=elig.map(i=>SP[i].r?1:3),tot=w.reduce((a,b)=>a+b,0);let q=hash2(jx,jy,9)*tot,sp=elig[0];
+    for(let i=0;i<elig.length;i++){if(q<w[i]){sp=elig[i];break}q-=w[i]}
+    nests.push({id:id++,x:jx+0.5,y:jy+0.5,sp,ph:hash2(jx,jy,8)*6.28});
+  }
+  for(let si=0;si<SP.length;si++){
+    const s=SP[si];if(s.lev)continue;
+    let have=nests.filter(n=>n.sp===si).length,tries=0;
+    while(have<5&&tries<4000){
+      tries++;const x=2+Math.floor(hash2(si,tries,41)*(N-4)),y=2+Math.floor(hash2(si,tries,42)*(N-4));
+      if(!s.h.includes(HAB[T[y*N+x]]))continue;
+      nests.push({id:id++,x:x+0.5,y:y+0.5,sp:si,ph:hash2(x,y,8)*6.28});have++;
+    }
+  }
+  const crabSpot=nearest(Math.floor(spawn.x)+4,Math.floor(spawn.y),t=>t===2,10)||spawn;
+  nests.push({id:id++,x:crabSpot.x,y:crabSpot.y,sp:0,ph:1,always:1,tutorial:1});
+  return {T,nests,spawn,stones,altar,lagoon,nearest};
+}
+const stoneSym=(k,p)=>SYMS[Math.floor(hash2(k.charCodeAt(0),p,31)*SYMS.length)];
+function nestActive(n,now,night){
+  const s=SP[n.sp];
+  if(n.always)return true;
+  if(s.t==='day'&&night)return false;
+  if(s.t==='night'&&!night)return false;
+  return hash2(n.id,Math.floor(now/90000),99)*100<(s.r?28:62);
+}
+//WORLD_END
+
+/* ---------- game ---------- */
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),ctx=cv.getContext('2d');
+const W0=buildWorld(),T=W0.T;
+const COL=[[29,79,143],[59,159,209],[232,214,160],[111,191,90],[47,143,74],[139,128,118],[90,42,34]];
+const LAUNCH_DAY=Math.floor(Date.UTC(2026,10,26)/DAY);
+let save={};try{save=JSON.parse(localStorage.getItem('tide-isles')||'{}')}catch(e){}
+const found=save.found||{},journal=save.journal||{};
+const shy={};
+const explored=new Uint8Array(N*N);
+if(typeof save.ex==='string'){for(let i=0;i<N*N&&i<save.ex.length;i++)explored[i]=save.ex[i]==='1'?1:0}
+const P={x:save.x||W0.spawn.x,y:save.y||W0.spawn.y,vx:0,vy:0,still:0};
+if(T[Math.floor(P.y)*N+Math.floor(P.x)]===6){P.x=W0.spawn.x;P.y=W0.spawn.y}
+let lev={until:0},dpr=1,TP=32,near=null,joy=null,joyId=null,flashT=0;
+const keys=new Set();
+function persist(){
+  try{
+    let ex='';for(let i=0;i<N*N;i++)ex+=explored[i]?'1':'0';
+    localStorage.setItem('tide-isles',JSON.stringify({x:P.x,y:P.y,found,journal,ex,seen:1}));
+  }catch(e){}
+}
+setInterval(persist,4000);addEventListener('pagehide',persist);
+function resize(){
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(innerWidth*dpr);cv.height=Math.round(innerHeight*dpr);
+  TP=Math.round(Math.max(26,Math.min(innerWidth,innerHeight)/10.5)*dpr);
+}
+addEventListener('resize',resize);resize();
+
+const tileAt=(x,y)=>(x<0||y<0||x>=N||y>=N)?0:T[Math.floor(y)*N+Math.floor(x)];
+const onWater=()=>tileAt(P.x,P.y)<=1;
+function foundCount(){return SP.filter(s=>found[s.id]).length}
+function toast(t,ms){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),ms||2200)}
+
+/* ---------- input ---------- */
+cv.addEventListener('pointerdown',e=>{
+  if(joyId!==null)return;e.preventDefault();joyId=e.pointerId;joy={sx:e.clientX,sy:e.clientY,cx:e.clientX,cy:e.clientY};
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}
+});
+cv.addEventListener('pointermove',e=>{if(e.pointerId===joyId&&joy){joy.cx=e.clientX;joy.cy=e.clientY}});
+const endJ=e=>{if(e.pointerId===joyId){joyId=null;joy=null}};
+cv.addEventListener('pointerup',endJ);cv.addEventListener('pointercancel',endJ);
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k.startsWith('arrow'))e.preventDefault();keys.add(k)});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+
+/* ---------- online presence ---------- */
+const AVS=['🧒','👧','👦','🧑','👩','👨','🧙','🧚','🥷','🧜'];
+const myAv=Math.floor(Math.random()*AVS.length);
+let room=null,lastPres=0,lastKey='',sm={};
+const DB_URL='https://tide-isles-default-rtdb.firebaseio.com'.replace(/\/+$/,'');
+const handlers={};
+function makeRoom(){
+  const myId=Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b=>b.toString(16).padStart(2,'0')).join('');
+  const url=p=>DB_URL+'/isles/'+p+'.json';
+  let myPres=null,dirty=false,ev=null,evN=0,lastPut=0;
+  const track={},evSeen={};
+  let live=[];
+  function put(){
+    if(!myPres)return;lastPut=Date.now();dirty=false;
+    const body=Object.assign({},myPres,{t:Date.now(),e:ev});
+    fetch(url('p/'+myId),{method:'PUT',body:JSON.stringify(body),keepalive:true}).catch(()=>{});
+  }
+  async function poll(){
+    if(document.hidden)return;
+    try{
+      const r=await fetch(url('p'));if(!r.ok)return;
+      const all=(await r.json())||{},now=Date.now(),out=[];
+      for(const id in all){
+        if(id===myId)continue;const v=all[id];
+        if(!v||typeof v!=='object'||typeof v.t!=='number')continue;
+        let tr=track[id];
+        if(!tr){tr=track[id]={t:v.t,at:now};evSeen[id]=v.e&&v.e.id}
+        else if(tr.t!==v.t){tr.t=v.t;tr.at=now}
+        if(now-tr.at>12000){ if(now-v.t>600000)fetch(url('p/'+id),{method:'DELETE'}).catch(()=>{}); continue }
+        out.push({peer:id,isMe:false,presence:v});
+        if(v.e&&v.e.id&&v.e.id!==evSeen[id]){evSeen[id]=v.e.id;const h=handlers[v.e.tp];if(h)try{h(v.e.d)}catch(_){}}
+      }
+      live=out;
+    }catch(_){}
+  }
+  setInterval(poll,700);
+  setInterval(()=>{if(myPres&&(dirty||Date.now()-lastPut>4000))put()},300);
+  addEventListener('pagehide',()=>{try{fetch(url('p/'+myId),{method:'DELETE',keepalive:true})}catch(_){}});
+  return {
+    peers:()=>[{peer:myId,isMe:true,presence:{}}].concat(live),
+    presence:pa=>{myPres=pa;dirty=true;return Promise.resolve()},
+    emit:(tp,d)=>{ev={id:myId.slice(0,4)+(++evN),tp,d};dirty=true;put()},
+    on:(tp,f)=>{handlers[tp]=f},
+    _poll:poll
+  };
+}
+(async()=>{
+  try{
+    if(!DB_URL.startsWith('http'))return;
+    const r=await fetch(DB_URL+'/isles/p.json');if(!r.ok)return;
+    room=makeRoom();
+    room.on('found',d=>{const sp=d&&SP.find(s=>s.id===d.sp);if(sp)toast((AVS[d.av|0]||'🧒')+' found '+sp.e+' '+sp.n+'!',2200)});
+    room.on('stone',d=>{
+      if(!d||!['N','E','W'].includes(d.k)||!SYMS.includes(d.sym))return;
+      const p=Math.floor(Date.now()/PER);if(!Number.isInteger(d.p)||d.p<p-1||d.p>p)return;
+      const j=journal[d.k];if(j&&j.p>=d.p)return;
+      journal[d.k]={sym:d.sym,p:d.p,t:Date.now(),friend:1};
+      toast((AVS[d.av|0]||'🧒')+' shared the '+W0.stones.find(s=>s.k===d.k).n+' Stone: '+d.sym,3000);
+    });
+    room._poll();
+  }catch(e){room=null}
+})();
+function remotes(){
+  if(!room)return [];
+  let list=[];try{list=room.peers()}catch(_){return []}
+  const out=[],seen={};
+  for(const p of list){
+    if(p.isMe)continue;const pr=p.presence||{};
+    if(typeof pr.x!=='number'||typeof pr.y!=='number'||!isFinite(pr.x)||!isFinite(pr.y))continue;
+    const tx=Math.max(0,Math.min(N,pr.x)),ty=Math.max(0,Math.min(N,pr.y));
+    let m=sm[p.peer];if(!m)m=sm[p.peer]={x:tx,y:ty};
+    m.x+=(tx-m.x)*0.25;m.y+=(ty-m.y)*0.25;seen[p.peer]=1;
+    out.push({x:m.x,y:m.y,av:(pr.a|0)%AVS.length,boat:!!pr.b});
+  }
+  for(const k in sm)if(!seen[k])delete sm[k];
+  return out;
+}
+function pushPresence(now){
+  if(!room||now-lastPres<100)return;
+  const pa={x:Math.round(P.x*100)/100,y:Math.round(P.y*100)/100,a:myAv,b:onWater()?1:0},k=JSON.stringify(pa);
+  if(k===lastKey)return;lastKey=k;lastPres=now;
+  try{const r=room.presence(pa);if(r&&r.catch)r.catch(()=>{})}catch(_){}
+}
+
+/* ---------- creatures ---------- */
+function creaturePos(n,now){
+  return {x:n.x+Math.sin(now/1900+n.ph)*0.9,y:n.y+Math.cos(now/2300+n.ph*1.7)*0.9};
+}
+function updateNear(now,night){
+  near=null;let best=2.7;
+  for(const n of W0.nests){
+    if(shy[n.id]>now)continue;
+    if(!nestActive(n,now,night))continue;
+    const p=creaturePos(n,now),d=Math.hypot(p.x-P.x,p.y-P.y);
+    if(d<best){best=d;near={nest:n,sp:SP[n.sp],x:p.x,y:p.y,d}}
+  }
+  if(lev.until>now){
+    const L=W0.lagoon,x=L.x+Math.sin(now/1500)*1.2,y=L.y+Math.cos(now/1800)*1.2,d=Math.hypot(x-P.x,y-P.y);
+    if(d<4.5&&d<best+1.5){near={lev:1,sp:SP[SP.length-1],x,y,d}}
+  }
+}
+function snap(){
+  if(!near)return;
+  const sp=near.sp,moving=Math.hypot(P.vx,P.vy)>0.05;
+  if(sp.r&&moving){toast('Shh… hold still so it does not run away');return}
+  const first=!found[sp.id];
+  found[sp.id]=found[sp.id]||{n:0,t:Date.now()};found[sp.id].n++;
+  if(near.nest)shy[near.nest.id]=Date.now()+90000;
+  if(near.lev)lev.until=0;
+  $('#flash').style.opacity=.9;setTimeout(()=>$('#flash').style.opacity=0,80);
+  try{navigator.vibrate&&navigator.vibrate(40)}catch(_){}
+  toast(first?'New discovery! '+sp.e+' '+sp.n+' ('+foundCount()+'/'+SP.length+')':'Nice shot! '+sp.e+' '+sp.n,first?3200:1600);
+  try{if(room)room.emit('found',{sp:sp.id,av:myAv,x:0})}catch(_){}
+  near=null;persist();
+}
+$('#photo').addEventListener('click',snap);
+
+/* ---------- ritual ---------- */
+let guess=[];
+function stoneNow(k,now){return stoneSym(k,Math.floor(now/PER))}
+function nearStone(){return W0.stones.find(s=>Math.hypot(s.x-P.x,s.y-P.y)<2.4)}
+function nearAltar(){return Math.hypot(W0.altar.x-P.x,W0.altar.y-P.y)<2.6}
+function readStone(s,now){
+  const p=Math.floor(now/PER);
+  if(!journal[s.k]||journal[s.k].p!==p){
+    const first=!journal[s.k];
+    journal[s.k]={sym:stoneSym(s.k,p),p,t:now};
+    try{if(room)room.emit('stone',{k:s.k,sym:journal[s.k].sym,p,av:myAv})}catch(_){}
+    toast('The '+s.n+' Stone shows '+journal[s.k].sym+(first?'  Noted in your guide.':''),3000);
+  }
+}
+function renderAltar(){
+  $('#as').innerHTML=W0.stones.map((s,i)=>'<div class="slot">'+(guess[i]!==undefined?SYMS[guess[i]]:'?')+'<small>'+s.n+'</small></div>').join('');
+  $('#at').innerHTML=SYMS.map((s,i)=>'<button data-i="'+i+'">'+s+'</button>').join('');
+}
+let altarLock=0;
+$('#at').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||guess.length>=3)return;guess.push(+b.dataset.i);renderAltar()});
+$('#as').addEventListener('click',e=>{const s=e.target.closest('.slot');if(!s)return;const i=[...$('#as').children].indexOf(s);guess.splice(i,1);renderAltar()});
+$('#aclear').onclick=()=>{guess=[];renderAltar()};
+$('#ax').onclick=()=>$('#altar').classList.remove('on');
+$('#aoffer').onclick=()=>{
+  const now=Date.now();
+  if(now<altarLock){$('#am').textContent='The altar is quiet. Wait a moment…';return}
+  if(guess.length<3){$('#am').textContent='Fill all three slots first.';return}
+  const p=Math.floor(now/PER);
+  const ok=W0.stones.every((s,i)=>{const sy=SYMS[guess[i]];return sy===stoneSym(s.k,p)||sy===stoneSym(s.k,p-1)});
+  if(ok){
+    lev.until=now+120000;$('#altar').classList.remove('on');guess=[];
+    toast('🌊 The sea rumbles… the Tide Leviathan rises! Go near the lagoon and hold still.',5000);
+  }else{
+    altarLock=now+15000;guess=[];renderAltar();$('#am').textContent='The stones do not agree. The altar goes quiet for 15 seconds.';
+  }
+};
+$('#pbtn').onclick=()=>{
+  if(nearAltar()){guess=[];renderAltar();$('#am').textContent='';$('#altar').classList.add('on')}
+};
+
+/* ---------- goals ---------- */
+function nearestTile(pred){
+  let best=null,bd=1e9;
+  for(let y=0;y<N;y+=2)for(let x=0;x<N;x+=2){
+    if(!pred(T[y*N+x]))continue;const d=Math.hypot(x-P.x,y-P.y);if(d<bd){bd=d;best={x:x+0.5,y:y+0.5}}
+  }
+  return best;
+}
+const foundHab=h=>SP.some(s=>found[s.id]&&s.h.includes(h));
+function currentGoal(now,night){
+  const crab=W0.nests[W0.nests.length-1];
+  if(!found.crab)return {t:'📷 Photograph the <b>hermit crab</b> on the beach.',tg:{x:crab.x,y:crab.y}};
+  const c=foundCount();
+  if(c<4){
+    let b=null,bd=1e9;
+    for(const n of W0.nests){if(found[SP[n.sp].id]||!nestActive(n,now,night)||shy[n.id]>now||SP[n.sp].r)continue;const d=Math.hypot(n.x-P.x,n.y-P.y);if(d<bd){bd=d;b=n}}
+    return {t:'Discover <b>4 creatures</b> ('+c+'/4). Look around the beach and meadow.',tg:b&&bd<45?{x:b.x,y:b.y}:null};
+  }
+  if(!foundHab('jungle'))return {t:'🌴 Explore the <b>jungle</b> and photograph a jungle creature.',tg:nearestTile(t=>t===4)};
+  if(!foundHab('deep'))return {t:'⛵ Sail onto the <b>open sea</b> and look for a creature.',tg:nearestTile(t=>t===0)};
+  if(!foundHab('highland'))return {t:'⛰️ Climb the rocky <b>highlands</b> and find a creature.',tg:nearestTile(t=>t===5)};
+  const unread=W0.stones.filter(s=>!journal[s.k]);
+  if(unread.length){
+    let b=null,bd=1e9;for(const s of unread){const d=Math.hypot(s.x-P.x,s.y-P.y);if(d<bd){bd=d;b=s}}
+    return {t:'🗿 Strange <b>Tide Stones</b> glow on faraway islands. Read all three ('+(3-unread.length)+'/3). Friends can split up!',tg:b};
+  }
+  if(!found.leviathan)return {t:'⛩️ Bring the symbols to the <b>Tide Altar</b> on the main island. The symbols change every 3 minutes.',tg:W0.altar};
+  if(!SP.some(s=>s.t==='night'&&found[s.id]))return {t:'🌙 Some creatures only come out at <b>night</b>. Find one!',tg:null};
+  return {t:'📖 Complete your Field Guide: <b>'+c+'/'+SP.length+'</b>. Rare ones are shy. Hold still!',tg:null};
+}
+
+/* ---------- loop ---------- */
+let last=performance.now(),goalT=0,miniT=0;
+function frame(nowp){
+  const dt=Math.min(0.05,(nowp-last)/1000);last=nowp;
+  const now=Date.now(),night=isNight(now);
+  if($('#welcome').classList.contains('on')||$('#altar').classList.contains('on')||$('#guide').classList.contains('on')||$('#map').classList.contains('on')){P.vx=P.vy=0}
+  else{
+    let vx=0,vy=0;
+    if(keys.has('a')||keys.has('arrowleft'))vx--;if(keys.has('d')||keys.has('arrowright'))vx++;
+    if(keys.has('w')||keys.has('arrowup'))vy--;if(keys.has('s')||keys.has('arrowdown'))vy++;
+    if(joy){const dx=joy.cx-joy.sx,dy=joy.cy-joy.sy,l=Math.hypot(dx,dy);if(l>8){const m=Math.min(1,l/55);vx+=dx/l*m;vy+=dy/l*m}}
+    const l=Math.hypot(vx,vy);if(l>1){vx/=l;vy/=l}
+    const sp=onWater()?4.6:3.2;
+    const nx=P.x+vx*sp*dt,ny=P.y+vy*sp*dt;
+    if(tileAt(nx,P.y)!==6&&nx>1&&nx<N-2)P.x=nx;
+    if(tileAt(P.x,ny)!==6&&ny>1&&ny<N-2)P.y=ny;
+    P.vx=vx*sp;P.vy=vy*sp;
+  }
+  const moving=Math.hypot(P.vx,P.vy)>0.05;
+  P.still=moving?0:P.still+dt;
+  // explore reveal
+  const px=Math.floor(P.x),py=Math.floor(P.y);
+  for(let dy=-7;dy<=7;dy++)for(let dx=-7;dx<=7;dx++){
+    if(dx*dx+dy*dy>49)continue;const x=px+dx,y=py+dy;if(x>=0&&y>=0&&x<N&&y<N)explored[y*N+x]=1;
+  }
+  pushPresence(now);
+  updateNear(now,night);
+  const st=nearStone();if(st)readStone(st,now);
+  // photo button
+  const pb=$('#photo');
+  if(near){pb.style.display='block';pb.firstChild.textContent=near.sp.r?(moving?'🤫':'📷'):'📷';$('#pl').textContent=near.sp.r&&moving?'Hold still':near.sp.n}
+  else pb.style.display='none';
+  if(near&&near.sp.r&&P.still>1.1&&near.d<3.4)snap();
+  // prompt
+  const pr=$('#prompt');
+  if(nearAltar()&&!$('#altar').classList.contains('on')){pr.style.display='block';$('#pbtn').textContent='⛩️ Use the Tide Altar'}
+  else pr.style.display='none';
+  // hud
+  if(nowp-goalT>400){
+    goalT=nowp;
+    const g=currentGoal(now,night);G.cur=g;
+    $('#goal').innerHTML=g.t;
+    {let m=now;while(isNight(m)===night&&m-now<DAY)m+=15000;const mins=Math.max(1,Math.round((m-now)/60000));$('#clock').textContent=(night?'🌙 Night':'☀️ Day')+' · '+(night?'dawn':'dusk')+' in ~'+mins+'m';}
+    {let n=0;try{n=room?room.peers().filter(p=>!p.isMe).length:0}catch(_){}$('#who').textContent=room?'👥 '+(n+1)+' here':'👤 Solo'}
+    $('#gcount').textContent='📖 '+foundCount()+'/'+SP.length;
+  }
+  if(nowp-miniT>500){miniT=nowp;drawMini($('#mini'),92,false)}
+  draw(now,night,nowp);
+  requestAnimationFrame(frame);
+}
+const G={cur:null};
+
+/* ---------- drawing ---------- */
+function draw(now,night,nowp){
+  const w=cv.width,h=cv.height,tp=TP;
+  ctx.fillStyle='#1d4f8f';ctx.fillRect(0,0,w,h);
+  const x0=Math.floor(P.x-w/2/tp)-1,x1=Math.ceil(P.x+w/2/tp)+1,y0=Math.floor(P.y-h/2/tp)-1,y1=Math.ceil(P.y+h/2/tp)+1;
+  const sx=wx=>(wx-P.x)*tp+w/2,sy=wy=>(wy-P.y)*tp+h/2;
+  const dec=[];
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    const t=(x<0||y<0||x>=N||y>=N)?0:T[y*N+x],c=COL[t],v=(hash2(x,y,3)-0.5)*14;
+    ctx.fillStyle='rgb('+Math.round(c[0]+v)+','+Math.round(c[1]+v)+','+Math.round(c[2]+v)+')';
+    const X=Math.floor(sx(x)),Y=Math.floor(sy(y));
+    ctx.fillRect(X,Y,Math.ceil(tp)+1,Math.ceil(tp)+1);
+    if(t<=1){
+      const hh=hash2(x,y,4);
+      if(hh>0.65){ctx.fillStyle='rgba(255,255,255,'+(0.10+0.10*Math.sin(now/700+hh*20))+')';ctx.fillRect(X+tp*0.15,Y+tp*(0.3+0.4*hh),tp*0.5,Math.max(2,tp*0.07))}
+    }
+    if(t===6){ctx.fillStyle='rgba(255,120,30,'+(0.25+0.2*Math.sin(now/400+x+y))+')';ctx.fillRect(X,Y,Math.ceil(tp)+1,Math.ceil(tp)+1)}
+    const hd=hash2(x,y,77);let e=null;
+    if(t===2&&hd<0.05)e='🌴';else if(t===3){if(hd<0.05)e='🌸';else if(hd<0.1)e='🌳'}
+    else if(t===4&&hd<0.42)e=hd<0.2?'🌴':'🌳';else if(t===5&&hd<0.1)e='🪨';
+    if(e)dec.push([e,X+tp/2,Y+tp/2]);
+  }
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=Math.round(tp*0.85)+'px system-ui,sans-serif';
+  for(const d of dec)ctx.fillText(d[0],d[1],d[2]);
+  // stones & altar
+  ctx.font=Math.round(tp*1.0)+'px system-ui,sans-serif';
+  for(const s of W0.stones){
+    const X=sx(s.x),Y=sy(s.y);
+    ctx.fillStyle='rgba(120,240,255,'+(0.18+0.1*Math.sin(now/500))+')';ctx.beginPath();ctx.arc(X,Y,tp*0.9,0,6.3);ctx.fill();
+    ctx.fillText('🗿',X,Y);
+    if(Math.hypot(s.x-P.x,s.y-P.y)<2.4){
+      ctx.font=Math.round(tp*1.5)+'px system-ui,sans-serif';ctx.fillText(stoneNow(s.k,now),X,Y-tp*1.3);ctx.font=Math.round(tp*1.0)+'px system-ui,sans-serif';
+    }
+  }
+  ctx.fillText('⛩️',sx(W0.altar.x),sy(W0.altar.y));
+  // creatures
+  ctx.font=Math.round(tp*0.9)+'px system-ui,sans-serif';
+  for(const n of W0.nests){
+    if(shy[n.id]>now||!nestActive(n,now,night))continue;
+    if(Math.abs(n.x-P.x)>w/tp/2+2||Math.abs(n.y-P.y)>h/tp/2+2)continue;
+    const p=creaturePos(n,now),X=sx(p.x),Y=sy(p.y),s=SP[n.sp];
+    ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(X,Y+tp*0.35,tp*0.35,tp*0.12,0,0,6.3);ctx.fill();
+    if(s.r){ctx.fillStyle='rgba(255,210,63,'+(0.15+0.1*Math.sin(now/300))+')';ctx.beginPath();ctx.arc(X,Y,tp*0.7,0,6.3);ctx.fill()}
+    ctx.fillText(s.e,X,Y);
+  }
+  if(lev.until>now){
+    const L=W0.lagoon,X=sx(L.x+Math.sin(now/1500)*1.2),Y=sy(L.y+Math.cos(now/1800)*1.2);
+    ctx.fillStyle='rgba(120,240,255,.3)';ctx.beginPath();ctx.arc(X,Y,tp*1.6,0,6.3);ctx.fill();
+    ctx.font=Math.round(tp*2.2)+'px system-ui,sans-serif';ctx.fillText('🐲',X,Y);
+  }
+  // other players
+  ctx.font=Math.round(tp*0.95)+'px system-ui,sans-serif';
+  for(const r of remotes()){
+    const X=sx(r.x),Y=sy(r.y);if(X<-60||Y<-60||X>w+60||Y>h+60)continue;
+    ctx.fillText(r.boat?'🛶':AVS[r.av],X,Y);
+    if(r.boat){ctx.font=Math.round(tp*0.6)+'px system-ui,sans-serif';ctx.fillText(AVS[r.av],X,Y-tp*0.3);ctx.font=Math.round(tp*0.95)+'px system-ui,sans-serif'}
+    ctx.fillStyle='rgba(8,20,40,.75)';ctx.beginPath();ctx.arc(X,Y-tp*0.85,tp*0.14,0,6.3);ctx.fill();
+  }
+  // player
+  ctx.font=Math.round(tp*0.95)+'px system-ui,sans-serif';
+  const cx=w/2,cy=h/2;
+  if(onWater()){
+    ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.ellipse(cx,cy+tp*0.3,tp*0.7+Math.sin(now/200)*2,tp*0.22,0,0,6.3);ctx.fill();
+    ctx.fillText('🛶',cx,cy+tp*0.1);ctx.font=Math.round(tp*0.6)+'px system-ui,sans-serif';ctx.fillText(AVS[myAv],cx,cy-tp*0.25);
+  }else{
+    ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(cx,cy+tp*0.4,tp*0.3,tp*0.1,0,0,6.3);ctx.fill();
+    ctx.fillText(AVS[myAv],cx,cy);
+  }
+  // hold-still ring
+  if(near&&near.sp.r){
+    const prog=Math.min(1,P.still/1.1),X=sx(near.x),Y=sy(near.y);
+    ctx.lineWidth=Math.max(3,tp*0.1);ctx.strokeStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(X,Y,tp*0.8,0,6.3);ctx.stroke();
+    ctx.strokeStyle='#ffd23f';ctx.beginPath();ctx.arc(X,Y,tp*0.8,-1.57,-1.57+6.28*prog);ctx.stroke();
+  }
+  // night
+  const b=brightness(now),dark=Math.max(0,(0.55-b))*1.25;
+  if(dark>0.02){
+    const g=ctx.createRadialGradient(cx,cy,tp*1.5,cx,cy,tp*7);
+    g.addColorStop(0,'rgba(6,10,46,'+(dark*0.25)+')');g.addColorStop(1,'rgba(6,10,46,'+Math.min(0.8,dark)+')');
+    ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  }
+  // goal arrow
+  const g=G.cur;
+  if(g&&g.tg){
+    const dx=g.tg.x-P.x,dy=g.tg.y-P.y,d=Math.hypot(dx,dy);
+    if(d>3){
+      const a=Math.atan2(dy,dx),r=Math.min(w,h)*0.33;
+      ctx.save();ctx.translate(cx+Math.cos(a)*r,cy+Math.sin(a)*r);ctx.rotate(a);
+      ctx.fillStyle='#ffd23f';ctx.strokeStyle='#08142a';ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(tp*0.5,0);ctx.lineTo(-tp*0.3,-tp*0.38);ctx.lineTo(-tp*0.1,0);ctx.lineTo(-tp*0.3,tp*0.38);ctx.closePath();ctx.stroke();ctx.fill();
+      ctx.restore();
+      ctx.fillStyle='#fff';ctx.font='bold '+Math.round(tp*0.38)+'px system-ui,sans-serif';
+      ctx.fillText(Math.round(d)+' tiles',cx+Math.cos(a)*(r-tp*0.9),cy+Math.sin(a)*(r-tp*0.9));
+    }
+  }
+  // joystick
+  if(joy){
+    const j=joy,k=dpr,dx=j.cx-j.sx,dy=j.cy-j.sy,l=Math.hypot(dx,dy),m=55,f=l>m?m/l:1;
+    ctx.lineWidth=3*k;ctx.strokeStyle='rgba(255,255,255,.4)';ctx.beginPath();ctx.arc(j.sx*k,j.sy*k,m*k,0,6.3);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.arc((j.sx+dx*f)*k,(j.sy+dy*f)*k,18*k,0,6.3);ctx.fill();
+  }
+}
+function drawMini(c,size,big){
+  const x=c.getContext('2d'),s=size/N;
+  x.fillStyle='#081428';x.fillRect(0,0,size,size);
+  for(let ty=0;ty<N;ty++)for(let tx=0;tx<N;tx++){
+    if(!explored[ty*N+tx])continue;const col=COL[T[ty*N+tx]];x.fillStyle='rgb('+col[0]+','+col[1]+','+col[2]+')';x.fillRect(tx*s,ty*s,Math.ceil(s),Math.ceil(s));
+  }
+  if(big){
+    x.font='16px system-ui';x.textAlign='center';x.textBaseline='middle';
+    for(const st of W0.stones)if(journal[st.k])x.fillText('🗿',st.x*s,st.y*s);
+    if(explored[Math.floor(W0.altar.y)*N+Math.floor(W0.altar.x)])x.fillText('⛩️',W0.altar.x*s,W0.altar.y*s);
+  }
+  x.fillStyle='#fff';for(const r of remotes()){x.beginPath();x.arc(r.x*s,r.y*s,big?4:2.2,0,6.3);x.fill()}
+  x.fillStyle='#ffd23f';x.beginPath();x.arc(P.x*s,P.y*s,big?5:3,0,6.3);x.fill();
+  x.strokeStyle='#000';x.lineWidth=1;x.stroke();
+}
+
+/* ---------- overlays ---------- */
+function openGuide(){
+  $('#gt').textContent='📖 Field Guide '+foundCount()+'/'+SP.length;
+  $('#gg').innerHTML=SP.map(s=>{
+    const f=found[s.id];
+    return '<div class="card'+(f?' got':'')+'"><div class="e'+(f?'':' q')+'">'+s.e+'</div><div class="n">'+(f?s.n:'???')+'</div><div class="h">'+(f?'Photos: '+f.n+'<br>':'')+s.hint+'</div></div>';
+  }).join('');
+  const now=Date.now(),p=Math.floor(now/PER);
+  $('#gj').innerHTML=W0.stones.map(s=>{
+    const j=journal[s.k];
+    if(!j)return s.n+' Stone: not found yet';
+    const fresh=j.p>=p-1;
+    return s.n+' Stone: <b style="font-size:20px">'+j.sym+'</b> '+(fresh?'(still good)':'(old, visit again)');
+  }).join('<br>');
+  $('#guide').classList.add('on');
+}
+$('#who').onclick=()=>toast(room?'Friends appear on the map as you explore. Find them!':'Solo mode. Check your internet connection, then reload.',3500);
+$('#bGuide').onclick=openGuide;$('#gx').onclick=()=>$('#guide').classList.remove('on');
+$('#bMap').onclick=()=>{drawMini($('#bigmap'),340,true);$('#map').classList.add('on')};
+$('#mx').onclick=()=>$('#map').classList.remove('on');
+$('#bStart').onclick=()=>{$('#welcome').classList.remove('on');persist()};
+if(!save.seen)$('#welcome').classList.add('on');
+renderAltar();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
