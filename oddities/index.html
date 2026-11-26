@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#101a33">
+<title>Oddities</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#101a33;color:#f3f0e6;
+  font-family:ui-rounded,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#app{height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:10px;padding:12px 14px 6px;flex:none}
+#num{font-weight:800;font-size:22px;letter-spacing:.5px}
+#num small{font-weight:600;opacity:.55;font-size:14px;margin-left:4px}
+#dots{display:flex;gap:5px;flex:1;justify-content:center}
+#dots i{width:9px;height:9px;border-radius:50%;background:#2a3a66}
+#dots i.d{background:#ffcf4a}#dots i.c{outline:2px solid #ffcf4a;outline-offset:2px}
+#hint{border:0;border-radius:99px;background:#ffcf4a;color:#101a33;font:inherit;font-weight:800;padding:8px 14px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .4s}
+#hint.on{opacity:1;pointer-events:auto}
+#hintbox{margin:6px 14px 0;padding:10px 14px;background:#1b2b52;border:1px solid #3a508f;border-radius:14px;font-size:16px;line-height:1.4;display:none}
+#hintbox.on{display:block}
+#stage{flex:1;position:relative;overflow:hidden;min-height:0}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;text-align:center}
+.prompt{font-size:22px;font-weight:700;line-height:1.3;max-width:420px}
+.small{font-size:15px;opacity:.7;min-height:1.4em}
+button{font:inherit;cursor:pointer}
+.bigred{width:230px;height:230px;border-radius:50%;border:0;background:#e5484d;color:#fff;font-weight:900;font-size:30px;line-height:1.1;box-shadow:0 10px 0 #9c2a2e,0 20px 40px rgba(0,0,0,.4);padding:20px}
+.bigred:active{transform:translateY(6px);box-shadow:0 4px 0 #9c2a2e}
+.slot{position:relative;width:240px;height:84px}
+.slot>*{position:absolute;inset:0}
+.exit{border:3px dashed #7fd8a3;background:#0e2a1d;color:#7fd8a3;border-radius:16px;font-weight:900;font-size:30px;letter-spacing:2px}
+.tile{display:flex;align-items:center;justify-content:center;background:#101a33;border:3px solid #f3f0e6;border-radius:16px;font-weight:900;font-size:34px;letter-spacing:2px;cursor:grab;z-index:3;touch-action:none}
+.tile:active{cursor:grabbing}
+.arena{position:absolute;inset:0}
+.ball{position:absolute;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffcf4a 45%,#c48a00);box-shadow:0 8px 14px rgba(0,0,0,.4);touch-action:none;transition:transform .5s,opacity .5s}
+.ball.shake{animation:shake .35s}
+.hole{position:absolute;width:84px;height:84px;border-radius:50%;background:#000;box-shadow:inset 0 8px 14px #000,0 0 0 6px #2a3a66;touch-action:none;cursor:grab;z-index:2}
+@keyframes shake{0%,100%{translate:0}25%{translate:-7px}75%{translate:7px}}
+.room{position:absolute;inset:0;background:#e9dcc0;transition:background .5s;color:#3b2f1b}
+.room.dark{background:#04050b;color:#2b3350}
+.door{position:absolute;left:50%;top:50%;width:170px;height:270px;margin:-150px 0 0 -85px;background:#8a5a33;border:8px solid #5e3c20;border-radius:12px 12px 4px 4px;transition:background .5s,border-color .5s}
+.room.dark .door{background:#0b0d17;border-color:#10131f}
+.door b{position:absolute;left:18px;right:18px;height:90px;border:4px solid rgba(0,0,0,.18);border-radius:6px}
+.door b:nth-child(1){top:20px}.door b:nth-child(2){top:140px}
+.knob{position:absolute;right:16px;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:50%;border:0;padding:0;background:transparent;transition:all .5s;z-index:2}
+.room.dark .knob{background:#9cffc5;box-shadow:0 0 22px 8px #6dffae,0 0 60px 20px rgba(109,255,174,.4)}
+.plate{position:absolute;right:22px;top:36%;width:54px;height:92px;background:#f6efdc;border:3px solid #cdbf9c;border-radius:10px;display:flex;align-items:center;justify-content:center;transition:all .5s;z-index:2;padding:0}
+.room.dark .plate{background:#0a0c14;border-color:#161b2c}
+.plate i{display:block;width:22px;height:54px;border-radius:6px;background:#b5a67e;position:relative;transition:all .3s}
+.plate i:after{content:"";position:absolute;left:3px;right:3px;top:4px;height:22px;border-radius:4px;background:#fff;transition:all .3s}
+.room.dark .plate i{background:#141a30}.room.dark .plate i:after{top:26px;background:#222a47}
+.rtxt{position:absolute;left:0;right:0;top:6%;text-align:center;font-size:22px;font-weight:700;padding:0 16px}
+.rtxt2{position:absolute;left:0;right:0;bottom:6%;text-align:center;font-size:15px;opacity:.7;min-height:1.4em}
+.words{display:flex;flex-direction:column;align-items:center;gap:6px}
+.words button{background:none;border:0;color:#f3f0e6;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:900;padding:4px 10px;line-height:1}
+.words button.ok{color:#7fd8a3}.words button.shake{animation:shake .35s}
+#ans{width:min(300px,80vw);font:inherit;font-size:26px;text-align:center;padding:12px;border-radius:14px;border:3px solid #3a508f;background:#0c1428;color:#fff;-webkit-user-select:text;user-select:text}
+.go{border:0;border-radius:14px;background:#ffcf4a;color:#101a33;font-weight:900;font-size:20px;padding:12px 28px}
+.pads{position:absolute;inset:14px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 0;gap:14px}
+.pad{border-radius:22px;background:#1b2b52;border:3px solid #3a508f;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:26px;touch-action:none;transition:background .12s}
+.pad.h{background:#ffcf4a;color:#101a33;border-color:#fff}
+.hud{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:48px;font-weight:900;pointer-events:none;text-shadow:0 2px 10px #000;z-index:5}
+.sent{font-size:30px;font-weight:800;line-height:2;max-width:360px}
+.w{display:inline-block;margin:0 3px;transition:width .4s,opacity .4s}
+.w>span{display:inline-block;cursor:grab;touch-action:none;padding:0 2px}
+.w.gone{width:0 !important;margin:0;opacity:0;overflow:hidden}
+#ov{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:24px;background:rgba(16,26,51,.94)}
+#ov.on{display:flex}
+#ov h1{margin:0;font-size:40px}#ov p{margin:0;font-size:18px;line-height:1.5;max-width:380px;opacity:.9}
+.chk{font-size:90px;color:#7fd8a3;animation:pop .5s}
+@keyframes pop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.2)}100%{transform:scale(1);opacity:1}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><div id="num"></div><div id="dots"></div><button id="hint">💡 Hint</button></header>
+  <div id="hintbox"></div>
+  <div id="stage"></div>
+</div>
+<div id="ov"></div>
+<script>
+const $=s=>document.querySelector(s);
+const stageEl=$('#stage'),ov=$('#ov');
+let save={stage:0};try{save=Object.assign(save,JSON.parse(localStorage.getItem('oddities')||'{}'))}catch(e){}
+const persist=()=>{try{localStorage.setItem('oddities',JSON.stringify(save))}catch(e){}};
+
+/* ----- stage utilities ----- */
+let U=null;
+function makeU(){
+  const offs=[],ints=[],tos=[];
+  return {
+    on(t,ev,fn,o){t.addEventListener(ev,fn,o);offs.push(()=>t.removeEventListener(ev,fn,o))},
+    every(fn,ms){ints.push(setInterval(fn,ms))},
+    later(fn,ms){tos.push(setTimeout(fn,ms))},
+    dead:false,
+    clean(){this.dead=true;offs.forEach(f=>f());ints.forEach(clearInterval);tos.forEach(clearTimeout)}
+  };
+}
+function drag(node,o){
+  o=o||{};let sx=0,sy=0,ox=0,oy=0,id=null;
+  node.style.touchAction='none';
+  node.addEventListener('pointerdown',e=>{
+    if(id!==null)return;
+    if(o.canDrag&&!o.canDrag(e))return;
+    id=e.pointerId;sx=e.clientX-ox;sy=e.clientY-oy;
+    try{node.setPointerCapture(id)}catch(_){}
+    o.start&&o.start(e);e.preventDefault();
+  });
+  node.addEventListener('pointermove',e=>{
+    if(e.pointerId!==id)return;
+    const mx=innerWidth*.46,my=innerHeight*.42;
+    ox=Math.max(-mx,Math.min(mx,e.clientX-sx));oy=Math.max(-my,Math.min(my,e.clientY-sy));
+    node.style.transform='translate('+ox+'px,'+oy+'px)';
+    o.move&&o.move(ox,oy,e);
+  });
+  const up=e=>{if(e.pointerId!==id)return;id=null;o.end&&o.end(ox,oy,e)};
+  node.addEventListener('pointerup',up);node.addEventListener('pointercancel',up);
+  return {x:()=>ox,y:()=>oy};
+}
+const center=n=>{const r=n.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]};
+
+/* ----- stages ----- */
+const STAGES=[
+{ // 1
+  hints:['Some rules are about what you do not do.','Put your hands in your lap and watch the screen.'],
+  build(el,win,u){
+    el.innerHTML='<div class="center"><button class="bigred" id="nb">DON\'T PRESS</button><div class="small" id="msg">The door is locked.</div></div>';
+    const msg=$('#msg');let last=performance.now(),told=0;
+    const touch=e=>{if(e.target.closest&&e.target.closest('header,#hintbox'))return;last=performance.now();told=0;
+      if(e.target.id==='nb')msg.textContent="I said don't. Start over."; else if(e.type!=='keydown'||true)msg.textContent='You moved. Start over.'};
+    u.on(document,'pointerdown',touch,true);u.on(document,'keydown',touch,true);
+    u.every(()=>{const s=(performance.now()-last)/1000;
+      if(s>=7){win()} else if(s>4.5)msg.textContent='...almost';
+      else if(s>2)msg.textContent='Good.'},200);
+  }
+},
+{ // 2
+  hints:['Some words are heavier than they look.','Pick up the big word and move it.'],
+  build(el,win,u){
+    el.innerHTML='<div class="center"><div class="prompt">There is</div><div class="slot"><button class="exit" id="ex">EXIT</button><div class="tile" id="tl">NOTHING</div></div><div class="prompt">here.</div></div>';
+    drag($('#tl'));
+    $('#ex').onclick=()=>win();
+  }
+},
+{ // 3
+  hints:['The hole wants to find the ball.','The ball is too heavy. Pick up the hole.'],
+  build(el,win,u){
+    el.innerHTML='<div class="arena"><div class="center" style="justify-content:flex-start;padding-top:22px"><div class="prompt">Put the ball in the hole.</div><div class="small" id="msg"></div></div><div class="ball" id="ball" style="left:62%;top:34%"></div><div class="hole" id="hole" style="left:16%;top:66%"></div></div>';
+    const ball=$('#ball'),hole=$('#hole'),msg=$('#msg');let done=false;
+    ball.addEventListener('pointerdown',e=>{e.preventDefault();ball.classList.remove('shake');void ball.offsetWidth;ball.classList.add('shake');msg.textContent='Too heavy.'});
+    drag(hole,{move(){
+      if(done)return;const a=center(ball),b=center(hole);
+      if(Math.hypot(a[0]-b[0],a[1]-b[1])<26){done=true;ball.style.transform='scale(.1)';ball.style.opacity='0';msg.textContent='';u.later(win,600)}
+    }});
+  }
+},
+{ // 4
+  hints:['Things look different with the lights out.','Find the switch on the wall.'],
+  build(el,win,u){
+    el.innerHTML='<div class="room" id="rm"><div class="rtxt">Open the door.</div><div class="door"><b></b><b></b><button class="knob" id="kn" aria-label="knob"></button></div><button class="plate" id="sw" aria-label="switch"><i></i></button><div class="rtxt2" id="msg"></div></div>';
+    const rm=$('#rm'),msg=$('#msg');
+    $('#sw').onclick=()=>{rm.classList.toggle('dark');msg.textContent=''};
+    $('#kn').onclick=()=>{if(rm.classList.contains('dark'))win();else msg.textContent='It is locked.'};
+    rm.querySelector('.door').addEventListener('click',e=>{if(e.target.id!=='kn')msg.textContent='It is locked.'});
+  }
+},
+{ // 5
+  hints:['Do not read the words. Look at them.','Start with the one that looks smallest.'],
+  build(el,win,u){
+    const items=[['MEGA',30],['TINY',68],['HUGE',18],['MINI',46]];
+    const order=items.slice().sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+    el.innerHTML='<div class="center"><div class="prompt">Tap them from smallest to biggest.</div><div class="words" id="ws"></div></div>';
+    const ws=$('#ws');let idx=0;const btns={};
+    items.forEach(([w,s])=>{const b=document.createElement('button');b.textContent=w;b.style.fontSize=s+'px';btns[w]=b;
+      b.onclick=()=>{
+        if(b.classList.contains('ok'))return;
+        if(w===order[idx]){b.classList.add('ok');idx++;if(idx===order.length)u.later(win,350)}
+        else{idx=0;Object.values(btns).forEach(x=>{x.classList.remove('ok');x.classList.remove('shake');void x.offsetWidth;x.classList.add('shake')})}
+      };ws.appendChild(b)});
+  }
+},
+{ // 6
+  hints:['Count the letters.','Think of a number word that is as long as its own value.'],
+  build(el,win,u){
+    el.innerHTML='<div class="center"><div class="prompt">Type a number that is spelled with exactly that many letters.</div><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="?"><button class="go" id="go">Try</button><div class="small" id="msg"></div></div>';
+    const NAMES={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20};
+    const inp=$('#ans'),msg=$('#msg');
+    const check=()=>{
+      const v=inp.value.trim().toLowerCase();if(!v)return;
+      if(v==='four'){msg.textContent='Yes.';u.later(win,500);return}
+      if(/^\d+$/.test(v))msg.textContent='Digits do not count. Use letters.';
+      else if(v in NAMES)msg.textContent='"'+v+'" has '+v.length+' letters, not '+NAMES[v]+'.';
+      else msg.textContent='That is not a number I know.';
+    };
+    $('#go').onclick=check;inp.addEventListener('keydown',e=>{if(e.key==='Enter')check()});
+  }
+},
+{ // 7
+  hints:['More than two things can touch the screen.','You have two hands, ten fingers, and a nose.'],
+  build(el,win,u){
+    el.innerHTML='<div class="pads" id="pd"><div class="pad" data-i="0">HOLD</div><div class="pad" data-i="1">HOLD</div><div class="pad" data-i="2">HOLD</div><div class="pad" data-i="3">HOLD</div></div><div class="hud" id="hud"></div>';
+    const pads=[...el.querySelectorAll('.pad')],hud=$('#hud');
+    const held=pads.map(()=>new Set());let since=null;
+    pads.forEach((p,i)=>{
+      p.addEventListener('contextmenu',e=>e.preventDefault());
+      p.addEventListener('pointerdown',e=>{held[i].add(e.pointerId);try{p.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();p.classList.add('h')});
+      const rel=e=>{held[i].delete(e.pointerId);if(!held[i].size)p.classList.remove('h')};
+      p.addEventListener('pointerup',rel);p.addEventListener('pointercancel',rel);
+    });
+    const kd=e=>{const i='1234'.indexOf(e.key);if(i>=0&&!e.repeat){held[i].add('k');pads[i].classList.add('h')}};
+    const ku=e=>{const i='1234'.indexOf(e.key);if(i>=0){held[i].delete('k');if(!held[i].size)pads[i].classList.remove('h')}};
+    u.on(document,'keydown',kd);u.on(document,'keyup',ku);
+    u.every(()=>{
+      const all=held.every(s=>s.size>0);
+      if(all){if(since===null)since=performance.now();const t=(performance.now()-since)/1000;
+        hud.textContent=Math.max(0,2-t).toFixed(1);if(t>=2){hud.textContent='';win()}}
+      else{since=null;hud.textContent=''}
+    },50);
+    if(matchMedia('(pointer:fine)').matches){const n=document.createElement('div');n.className='small';n.style.cssText='position:absolute;left:0;right:0;bottom:2px;text-align:center';n.textContent='On a computer: hold the keys 1 2 3 4';el.appendChild(n)}
+  }
+},
+{ // 8
+  hints:['Read it again. What if one word was not there?','Words can be moved.'],
+  build(el,win,u){
+    el.innerHTML='<div class="center"><div class="sent" id="st"></div><div class="small" id="msg"></div></div>';
+    const st=$('#st'),msg=$('#msg');let done=false;
+    ['There','is','no','stage','8.'].forEach(w=>{
+      const wrap=document.createElement('span');wrap.className='w';const sp=document.createElement('span');sp.textContent=w;wrap.appendChild(sp);st.appendChild(wrap);
+      drag(sp,{end(x,y){
+        if(done||w!=='no')return;
+        if(Math.hypot(x,y)>60){done=true;wrap.style.width=wrap.offsetWidth+'px';void wrap.offsetWidth;wrap.classList.add('gone');u.later(win,1300)}
+      }});
+    });
+  }
+}
+];
+
+/* ----- flow ----- */
+const N=STAGES.length;let cur=0,hintT=null,hintLevel=0,t0=0;
+function dots(){$('#dots').innerHTML=STAGES.map((_,i)=>'<i class="'+(i<save.stage?'d ':'')+(i===cur?'c':'')+'"></i>').join('')}
+function showStage(i){
+  if(U)U.clean();
+  cur=i;U=makeU();stageEl.innerHTML='';hintLevel=0;
+  $('#num').innerHTML='Stage '+(i+1)+'<small>of '+N+'</small>';dots();
+  $('#hintbox').classList.remove('on');$('#hint').classList.remove('on');$('#hint').textContent='💡 Hint';
+  clearTimeout(hintT);const u=U;let won=false;
+  hintT=setTimeout(()=>$('#hint').classList.add('on'),i===0?20000:40000);
+  STAGES[i].build(stageEl,()=>{if(won||u.dead)return;won=true;complete(i)},u);
+}
+function complete(i){
+  save.stage=Math.max(save.stage,i+1);persist();
+  if(i===N-1){ending();return}
+  ov.innerHTML='<div class="chk">✓</div><h1>Stage '+(i+1)+' done</h1>';ov.classList.add('on');
+  setTimeout(()=>{ov.classList.remove('on');showStage(i+1)},1100);
+}
+function ending(){
+  ov.innerHTML='<h1>You beat all '+N+'.</h1><p>Stage 8 was there the whole time. You just had to move a word.</p><p style="opacity:.6">More stages are coming. Tell everyone how far you got.</p><button class="go" id="again">Play again from stage 1</button>';
+  ov.classList.add('on');
+  $('#again').onclick=()=>{save.stage=0;persist();ov.classList.remove('on');showStage(0)};
+}
+$('#hint').onclick=()=>{
+  const h=STAGES[cur].hints,box=$('#hintbox');
+  box.textContent=h[Math.min(hintLevel,h.length-1)];box.classList.add('on');
+  if(hintLevel===0){hintLevel=1;$('#hint').textContent='💡 More help';$('#hint').classList.remove('on');clearTimeout(hintT);hintT=setTimeout(()=>$('#hint').classList.add('on'),20000)}
+  else $('#hint').classList.remove('on');
+};
+$('#num').addEventListener('dblclick',()=>{ /* hidden reset for testing */ });
+addEventListener('contextmenu',e=>e.preventDefault());
+const q=new URLSearchParams(location.search).get('s');
+const start=q?Math.min(N-1,Math.max(0,(+q||1)-1)):Math.min(save.stage,N-1);
+showStage(start);
+</script>
+</body>
+</html>
