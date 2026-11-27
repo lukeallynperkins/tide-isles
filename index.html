@@ -49,6 +49,25 @@
   .tray button{padding:10px 0;font-size:26px;background:#16305f;color:#fff;border:1px solid #28427a}
   .row{display:flex;gap:8px}.row>*{flex:1}
   .sub{font-size:13px;color:#8fb0e6}
+  #nm{width:100%;font:inherit;font-weight:700;font-size:18px;padding:12px 14px;border-radius:14px;border:2px solid #28427a;background:#0a1630;color:#fff;user-select:text;-webkit-user-select:text;margin:4px 0 10px}
+  .avg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
+  .avg button{font-size:28px;padding:8px 0;background:#16305f;color:#fff;border:2px solid transparent}
+  .avg button.on{border-color:#ffd23f;background:#244a8c}
+  .cols{display:flex;gap:8px;margin-bottom:14px;justify-content:space-between}
+  .cols button{width:36px;height:36px;border-radius:50%;padding:0;border:3px solid transparent}
+  .cols button.on{border-color:#fff}
+  #welcome.edit .intro{display:none}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:9;background:rgba(4,12,28,.96);border-top:1px solid #28427a;padding:12px 12px max(14px,env(safe-area-inset-bottom));display:none}
+  .sheet.on{display:block}
+  .sheet .eg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
+  .sheet .eg button{padding:10px 2px;font-size:26px;background:#16305f;color:#fff;border:1px solid #28427a}
+  .sheet .pg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .sheet .pg button{font-size:15px;padding:10px 6px;background:#16305f;color:#fff;border:1px solid #28427a}
+  .pl{display:flex;align-items:center;gap:10px;background:#10244a;border:1px solid #28427a;border-radius:14px;padding:8px 10px;margin-bottom:8px}
+  .pl .av{font-size:28px}
+  .pl .nn{flex:1;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pl small{display:block;color:#8fb0e6;font-weight:600}
+  .pl button{padding:8px 12px;font-size:14px}
 </style>
 </head>
 <body>
@@ -56,21 +75,26 @@
 <div class="ui" id="top"><span class="chip" id="clock">☀️ Day 1</span><span class="chip" id="who">👤 Solo</span><span class="chip" id="gcount">📖 0/20</span></div>
 <div class="ui" id="goal"></div>
 <canvas class="ui" id="mini" width="92" height="92"></canvas>
-<div class="ui" id="bl"><button class="alt" id="bGuide">📖 Guide</button><button class="alt" id="bMap">🗺️ Map</button></div>
+<div class="ui" id="bl"><button class="alt" id="bGuide">📖 Guide</button><button class="alt" id="bMap">🗺️ Map</button><button class="alt" id="bTalk">💬 Talk</button><button class="alt" id="bBeacon">📍 Look here</button></div>
 <button class="ui" id="photo" aria-label="Take photo">📷<small id="pl">Photo</small></button>
 <div class="ui" id="prompt"><button id="pbtn"></button></div>
 <div class="ui" id="toast"></div>
 <div class="ui" id="flash"></div>
 
 <div class="ov" id="welcome"><div class="box">
+  <div class="intro">
   <h1>🏝️ Tide Isles</h1>
-  <p>You washed ashore on a chain of wild islands with nothing but a camera. Explore, find the creatures that live here, and fill your Field Guide.</p>
+  <p>You washed ashore on a chain of wild islands with nothing but a camera. Explore, find the creatures that live here, and fill your Field Guide. Friends who play at the same time appear right on your map.</p>
   <ol class="steps">
     <li><b>Walk:</b> touch and drag anywhere on the screen (or use arrow keys). Step into the water and you sail.</li>
-    <li><b>Photograph:</b> when a creature is close, tap the 📷 button. Shy ones need you to hold still.</li>
-    <li><b>Follow the goal</b> at the top of the screen. It points you to what to do next.</li>
+    <li><b>Photograph:</b> when a creature is close, tap the 📷 button. Shy ones need you to stand perfectly still for a moment.</li>
+    <li><b>Team up:</b> tap 💬 to wave or say something, 📍 to point friends at a spot. Herd animals trust you more when a friend is close. Big events need the whole crew.</li>
   </ol>
-  <p class="sub">Everyone who plays sees the same islands, the same day and night, and the same creatures at the same times. Meet up with friends and compare what you find!</p>
+  </div>
+  <h2 style="margin-top:6px">Who are you?</h2>
+  <input id="nm" maxlength="14" placeholder="Your name" autocomplete="off" spellcheck="false">
+  <div class="avg" id="avg"></div>
+  <div class="cols" id="cols"></div>
   <button id="bStart" style="width:100%;font-size:20px;padding:16px">Start exploring</button>
 </div></div>
 
@@ -83,10 +107,20 @@
   <button id="gx" style="width:100%;margin-top:10px">Close</button>
 </div></div>
 
+<div class="ov" id="crew"><div class="box">
+  <h2>👥 Explorers here</h2>
+  <p class="sub" id="ct"></p>
+  <div id="cl"></div>
+  <button class="alt" id="cedit" style="width:100%;margin-top:6px">✏️ Change my name and look</button>
+  <button id="cx" style="width:100%;margin-top:8px">Close</button>
+</div></div>
+
+<div class="sheet" id="emo"></div>
+
 <div class="ov" id="map"><div class="box" style="text-align:center">
   <h2>Island map</h2>
   <canvas id="bigmap" width="340" height="340" style="width:100%;max-width:340px;border-radius:14px;border:2px solid #28427a;background:#081428"></canvas>
-  <p class="sub" style="margin-top:8px">The map fills in as you explore. Yellow dot is you, white dots are friends.</p>
+  <p class="sub" style="margin-top:8px">The map fills in as you explore. Yellow dot is you, white dots are friends, red dots are beacons.</p>
   <button id="mx" style="width:100%">Close</button>
 </div></div>
 
@@ -107,7 +141,7 @@ function hash2(x,y,s){let h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Ma
 function vnoise(x,y,s){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
   const a=hash2(xi,yi,s),b=hash2(xi+1,yi,s),c=hash2(xi,yi+1,s),d=hash2(xi+1,yi+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
 function fbm(x,y,s){return vnoise(x,y,s)*0.55+vnoise(x*2,y*2,s+1)*0.3+vnoise(x*4,y*4,s+2)*0.15}
-const HAB=['deep','shallow','sand','meadow','jungle','highland','peak'];
+const HAB=['deep','shallow','sand','meadow','jungle','highland','peak','cave'];
 const CENTERS=[[64,64,27,1],[25,30,15,.55],[100,28,16,.6],[24,98,15,.55],[102,100,17,.6],[64,14,11,.5],[12,64,10,.5],[115,64,11,.5],[60,114,11,.5]];
 const SP=[
  {id:'crab',n:'Hermit crab',e:'🦀',h:['sand'],t:'any',r:0,hint:'Scuttles along sandy beaches.'},
@@ -129,10 +163,28 @@ const SP=[
  {id:'tiger',n:'Shadow tiger',e:'🐅',h:['jungle'],t:'night',r:1,hint:'SHY. Deep jungle, night. Hold still.'},
  {id:'eagle',n:'Storm eagle',e:'🦅',h:['highland'],t:'day',r:1,hint:'SHY. High peaks by day. Hold still.'},
  {id:'stag',n:'Moon stag',e:'🦌',h:['meadow'],t:'night',r:1,hint:'SHY. Quiet meadows, night. Hold still.'},
+ {id:'elephant',n:'Meadow elephant',e:'🐘',h:['meadow'],t:'day',r:1,g:1,hint:'HERD. Wary alone. Come with a friend close by, or hold very still a long time.'},
+ {id:'giraffe',n:'Spotted giraffe',e:'🦒',h:['meadow'],t:'day',r:1,g:1,hint:'HERD. Grazes in meadows by day. Bring a friend.'},
+ {id:'zebra',n:'Dazzle zebra',e:'🦓',h:['meadow','sand'],t:'day',r:1,g:1,hint:'HERD. Roams meadows and beaches by day. Bring a friend.'},
+ {id:'snail',n:'Rain snail',e:'🐌',h:['meadow','jungle'],t:'rain',r:0,hint:'Only comes out when it rains.'},
+ {id:'duck',n:'Puddle duck',e:'🦆',h:['shallow','sand'],t:'rain',r:0,hint:'Splashes near the shore in the rain.'},
+ {id:'swan',n:'Mist swan',e:'🦢',h:['shallow'],t:'fog',r:0,hint:'Glides through shallow water in thick fog.'},
+ {id:'spider',n:'Crystal spider',e:'🕷️',h:['cave'],t:'any',r:0,hint:'Lives in the dark cave in the highlands.'},
+ {id:'scorpion',n:'Ember scorpion',e:'🦂',h:['cave'],t:'any',r:0,hint:'Scuttles around inside the cave.'},
+ {id:'snake',n:'Cave serpent',e:'🐍',h:['cave'],t:'any',r:1,hint:'SHY. Deep in the cave. Hold still.'},
+ {id:'butterfly',n:'Bloom butterfly',e:'🦋',h:['meadow','jungle','sand'],t:'any',r:0,ev:'bloom',hint:'EVENT. Appears everywhere during a Bloom.'},
+ {id:'glowfish',n:'Glow fish',e:'🐠',h:['shallow','deep'],t:'any',r:0,ev:'bloom',hint:'EVENT. Appears in the water during a Bloom.'},
+ {id:'cometfox',n:'Comet fox',e:'🦊',h:['meadow','highland'],t:'any',r:1,ev:'comet',hint:'EVENT. SHY. Appears when a comet crosses the sky.'},
+ {id:'hedgehog',n:'Moss hedgehog',e:'🦔',h:['meadow','jungle'],t:'night',r:0,hint:'Snuffles around meadows and jungle at night.'},
+ {id:'wish',n:'Wish sprite',e:'✨',h:[],t:'any',r:0,rw:1,hint:'CREW REWARD. Appears when everyone finishes an event goal together.'},
  {id:'leviathan',n:'Tide Leviathan',e:'🐲',h:[],t:'any',r:2,lev:1,hint:'LEGEND. Call it from the Tide Altar.'}
 ];
+const SPL=SP.find(s=>s.lev);
 const SYMS=['🌊','🔥','⭐','🌿','💎','🌙'];
 const DAY=10*60*1000,PER=3*60*1000;
+const WP=4*60*1000,EP=6*60*1000,ED=2*60*1000;
+function weatherAt(now){const h=hash2(Math.floor(now/WP),0,55);return h<0.28?'rain':h<0.46?'fog':'clear'}
+function eventAt(now){const w=Math.floor(now/EP);if(hash2(w,0,61)>=0.7)return null;const st=w*EP;if(now-st>=ED)return null;return {w,type:hash2(w,1,62)<0.5?'bloom':'comet',end:st+ED}}
 function brightness(now){const t=(now%DAY)/DAY;return 0.5+0.5*Math.sin(2*Math.PI*(t-0.25))}
 const isNight=now=>brightness(now)<0.35;
 function buildWorld(){
@@ -149,6 +201,22 @@ function buildWorld(){
     else if(e>0.86)t=6;else if(e>0.70)t=5;
     else{const mo=fbm(x*0.09+50,y*0.09+50,21);t=(mo>0.5&&e>0.5)?4:3}
     T[y*N+x]=t;
+  }
+  {
+    const seen=new Uint8Array(N*N);let best=null;
+    for(let i=0;i<N*N;i++){
+      if(T[i]!==5||seen[i])continue;
+      const cl=[],st=[i];seen[i]=1;
+      while(st.length){const c=st.pop();cl.push(c);const cx=c%N,cy=(c/N)|0;
+        for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=cx+dx,y=cy+dy;if(x<0||y<0||x>=N||y>=N)continue;const j=y*N+x;if(T[j]===5&&!seen[j]){seen[j]=1;st.push(j)}}}
+      if(!best||cl.length>best.length)best=cl;
+    }
+    if(best){
+      let mx=0,my=0;for(const c of best){mx+=c%N;my+=(c/N)|0}mx/=best.length;my/=best.length;
+      let ci=best[0],bd=1e9;for(const c of best){const d=Math.hypot(c%N-mx,((c/N)|0)-my);if(d<bd){bd=d;ci=c}}
+      const cx=ci%N,cy=(ci/N)|0;
+      for(const c of best){if(Math.hypot(c%N-cx,((c/N)|0)-cy)<=5)T[c]=7}
+    }
   }
   const at=(x,y)=>(x<0||y<0||x>=N||y>=N)?0:T[Math.floor(y)*N+Math.floor(x)];
   function nearest(tx,ty,pred,maxR){
@@ -168,18 +236,19 @@ function buildWorld(){
   for(let y=2;y<N-2;y+=3)for(let x=2;x<N-2;x+=3){
     const jx=x+Math.floor(hash2(x,y,5)*3),jy=y+Math.floor(hash2(x,y,6)*3),t=T[jy*N+jx];
     if(t===6)continue;
-    const keep=t===0?0.025:t===1?0.12:0.4;
+    const keep=t===0?0.025:t===1?0.12:t===7?0.55:0.4;
     if(hash2(jx,jy,7)>keep)continue;
-    const hab=HAB[t],elig=[];SP.forEach((s,i)=>{if(!s.lev&&s.h.includes(hab))elig.push(i)});
+    const hab=HAB[t],elig=[];SP.forEach((s,i)=>{if(!s.lev&&!s.rw&&!s.ev&&s.t!=='rain'&&s.t!=='fog'&&s.h.includes(hab))elig.push(i)});
     if(!elig.length)continue;
     const w=elig.map(i=>SP[i].r?1:3),tot=w.reduce((a,b)=>a+b,0);let q=hash2(jx,jy,9)*tot,sp=elig[0];
     for(let i=0;i<elig.length;i++){if(q<w[i]){sp=elig[i];break}q-=w[i]}
     nests.push({id:id++,x:jx+0.5,y:jy+0.5,sp,ph:hash2(jx,jy,8)*6.28});
   }
   for(let si=0;si<SP.length;si++){
-    const s=SP[si];if(s.lev)continue;
+    const s=SP[si];if(s.lev||s.rw)continue;
     let have=nests.filter(n=>n.sp===si).length,tries=0;
-    while(have<5&&tries<4000){
+    const want=s.ev?14:(s.g||s.t==='rain'||s.t==='fog')?9:5;
+    while(have<want&&tries<6000){
       tries++;const x=2+Math.floor(hash2(si,tries,41)*(N-4)),y=2+Math.floor(hash2(si,tries,42)*(N-4));
       if(!s.h.includes(HAB[T[y*N+x]]))continue;
       nests.push({id:id++,x:x+0.5,y:y+0.5,sp:si,ph:hash2(x,y,8)*6.28});have++;
@@ -193,6 +262,8 @@ const stoneSym=(k,p)=>SYMS[Math.floor(hash2(k.charCodeAt(0),p,31)*SYMS.length)];
 function nestActive(n,now,night){
   const s=SP[n.sp];
   if(n.always)return true;
+  if(s.ev){const e=eventAt(now);return !!e&&e.type===s.ev&&hash2(n.id,e.w,98)<0.8}
+  if(s.t==='rain'||s.t==='fog')return weatherAt(now)===s.t&&hash2(n.id,Math.floor(now/90000),99)*100<80;
   if(s.t==='day'&&night)return false;
   if(s.t==='night'&&!night)return false;
   return hash2(n.id,Math.floor(now/90000),99)*100<(s.r?28:62);
@@ -203,7 +274,7 @@ function nestActive(n,now,night){
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d');
 const W0=buildWorld(),T=W0.T;
-const COL=[[29,79,143],[59,159,209],[232,214,160],[111,191,90],[47,143,74],[139,128,118],[90,42,34]];
+const COL=[[29,79,143],[59,159,209],[232,214,160],[111,191,90],[47,143,74],[139,128,118],[90,42,34],[58,48,66]];
 const LAUNCH_DAY=Math.floor(Date.UTC(2026,10,26)/DAY);
 let save={};try{save=JSON.parse(localStorage.getItem('tide-isles')||'{}')}catch(e){}
 const found=save.found||{},journal=save.journal||{};
@@ -214,10 +285,19 @@ const P={x:save.x||W0.spawn.x,y:save.y||W0.spawn.y,vx:0,vy:0,still:0};
 if(T[Math.floor(P.y)*N+Math.floor(P.x)]===6){P.x=W0.spawn.x;P.y=W0.spawn.y}
 let lev={until:0},dpr=1,TP=32,near=null,joy=null,joyId=null,flashT=0;
 const keys=new Set();
+const AVS=['🧒','👧','👦','🧑','👩','👨','🧙','🧚','🥷','🧜'];
+const PCOLS=['#ffd23f','#ff7a7a','#7ad7ff','#9dff7a','#d59bff','#ffa94d','#ff8fd1','#ffffff'];
+const EMOS=['👋','❤️','😂','😮','🎉','👍','🙏','🤔'];
+const PHR=['Come here!','Look at this!','Wait for me','Over here','I need help!','Thanks!','Nice shot!',"Let's go!"];
+const clean=t=>Array.from(String(t==null?'':t).replace(/[\u0000-\u001f\u007f]/g,'')).slice(0,14).join('').trim();
+const prof={name:clean(save.name),av:Number.isInteger(save.av)?Math.abs(save.av)%AVS.length:Math.floor(Math.random()*AVS.length),col:Number.isInteger(save.col)?Math.abs(save.col)%PCOLS.length:Math.floor(Math.random()*PCOLS.length)};
+const myName=()=>prof.name||'Explorer';
+let evMine={w:-1,n:0},lastSnap={nid:-1,t:0,sp:null,duo:0},followId=null,nearId=null,nearT=0,sayT=0,crew=null,seenEv=-1;
+const bub={},beacons={},peerSnap={};
 function persist(){
   try{
     let ex='';for(let i=0;i<N*N;i++)ex+=explored[i]?'1':'0';
-    localStorage.setItem('tide-isles',JSON.stringify({x:P.x,y:P.y,found,journal,ex,seen:1}));
+    localStorage.setItem('tide-isles',JSON.stringify({x:P.x,y:P.y,found,journal,ex,seen:1,name:prof.name,av:prof.av,col:prof.col,rw:save.rw}));
   }catch(e){}
 }
 setInterval(persist,4000);addEventListener('pagehide',persist);
@@ -241,24 +321,23 @@ cv.addEventListener('pointerdown',e=>{
 cv.addEventListener('pointermove',e=>{if(e.pointerId===joyId&&joy){joy.cx=e.clientX;joy.cy=e.clientY}});
 const endJ=e=>{if(e.pointerId===joyId){joyId=null;joy=null}};
 cv.addEventListener('pointerup',endJ);cv.addEventListener('pointercancel',endJ);
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k.startsWith('arrow'))e.preventDefault();keys.add(k)});
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(k.startsWith('arrow'))e.preventDefault();keys.add(k)});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 
 /* ---------- online presence ---------- */
-const AVS=['🧒','👧','👦','🧑','👩','👨','🧙','🧚','🥷','🧜'];
-const myAv=Math.floor(Math.random()*AVS.length);
 let room=null,lastPres=0,lastKey='',sm={};
 const DB_URL='https://tide-isles-default-rtdb.firebaseio.com'.replace(/\/+$/,'');
 const handlers={};
 function makeRoom(){
   const myId=Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b=>b.toString(16).padStart(2,'0')).join('');
   const url=p=>DB_URL+'/isles/'+p+'.json';
-  let myPres=null,dirty=false,ev=null,evN=0,lastPut=0;
+  let myPres=null,dirty=false,evq=[],evN=Date.now(),lastPut=0;
   const track={},evSeen={};
   let live=[];
   function put(){
     if(!myPres)return;lastPut=Date.now();dirty=false;
-    const body=Object.assign({},myPres,{t:Date.now(),e:ev});
+    evq=evq.filter(x=>lastPut-x.ts<9000);
+    const body=Object.assign({},myPres,{t:lastPut,e:evq.length?evq:null});
     fetch(url('p/'+myId),{method:'PUT',body:JSON.stringify(body),keepalive:true}).catch(()=>{});
   }
   async function poll(){
@@ -269,12 +348,14 @@ function makeRoom(){
       for(const id in all){
         if(id===myId)continue;const v=all[id];
         if(!v||typeof v!=='object'||typeof v.t!=='number')continue;
+        let es=v.e;es=Array.isArray(es)?es:(es&&typeof es==='object'?Object.values(es):[]);
+        es=es.filter(x=>x&&typeof x.s==='number').sort((a,b)=>a.s-b.s);
         let tr=track[id];
-        if(!tr){tr=track[id]={t:v.t,at:now};evSeen[id]=v.e&&v.e.id}
+        if(!tr){tr=track[id]={t:v.t,at:now};evSeen[id]=es.length?es[es.length-1].s:0}
         else if(tr.t!==v.t){tr.t=v.t;tr.at=now}
         if(now-tr.at>12000){ if(now-v.t>600000)fetch(url('p/'+id),{method:'DELETE'}).catch(()=>{}); continue }
         out.push({peer:id,isMe:false,presence:v});
-        if(v.e&&v.e.id&&v.e.id!==evSeen[id]){evSeen[id]=v.e.id;const h=handlers[v.e.tp];if(h)try{h(v.e.d)}catch(_){}}
+        for(const x of es)if(x.s>evSeen[id]){evSeen[id]=x.s;const h=handlers[x.tp];if(h)try{h(x.d,id,v)}catch(_){}}
       }
       live=out;
     }catch(_){}
@@ -285,28 +366,50 @@ function makeRoom(){
   return {
     peers:()=>[{peer:myId,isMe:true,presence:{}}].concat(live),
     presence:pa=>{myPres=pa;dirty=true;return Promise.resolve()},
-    emit:(tp,d)=>{ev={id:myId.slice(0,4)+(++evN),tp,d};dirty=true;put()},
+    emit:(tp,d)=>{evq.push({s:++evN,tp,d,ts:Date.now()});if(evq.length>4)evq.shift();dirty=true;put()},
     on:(tp,f)=>{handlers[tp]=f},
     _poll:poll
   };
+}
+const pname=pr=>(pr&&typeof pr.n==='string'&&clean(pr.n))||'Explorer';
+const pav=pr=>AVS[Math.abs((pr&&pr.a)|0)%AVS.length]||'🧒';
+function duo(){
+  if(lastSnap.duo||!lastSnap.sp)return;lastSnap.duo=1;
+  const f=found[lastSnap.sp];if(f)f.s=Math.min(3,(f.s||1)+1);
+  toast('🤝 Duo shot! Bonus star for you both.',2800);persist();
 }
 (async()=>{
   try{
     if(!DB_URL.startsWith('http'))return;
     const r=await fetch(DB_URL+'/isles/p.json');if(!r.ok)return;
     room=makeRoom();
-    room.on('found',d=>{const sp=d&&SP.find(s=>s.id===d.sp);if(sp)toast((AVS[d.av|0]||'🧒')+' found '+sp.e+' '+sp.n+'!',2200)});
-    room.on('stone',d=>{
+    room.on('found',(d,id,pr)=>{
+      const sp=d&&SP.find(s=>s.id===d.sp);if(!sp)return;
+      toast(pav(pr)+' '+pname(pr)+' found '+sp.e+' '+sp.n+'!',2200);
+      if(Number.isInteger(d.nid)&&d.nid>=0){
+        const t=Date.now();peerSnap[d.nid]=t;
+        if(lastSnap.nid===d.nid&&t-lastSnap.t<6000)duo();
+      }
+    });
+    room.on('stone',(d,id,pr)=>{
       if(!d||!['N','E','W'].includes(d.k)||!SYMS.includes(d.sym))return;
       const p=Math.floor(Date.now()/PER);if(!Number.isInteger(d.p)||d.p<p-1||d.p>p)return;
       const j=journal[d.k];if(j&&j.p>=d.p)return;
       journal[d.k]={sym:d.sym,p:d.p,t:Date.now(),friend:1};
-      toast((AVS[d.av|0]||'🧒')+' shared the '+W0.stones.find(s=>s.k===d.k).n+' Stone: '+d.sym,3000);
+      toast(pav(pr)+' '+pname(pr)+' shared the '+W0.stones.find(s=>s.k===d.k).n+' Stone: '+d.sym,3000);
+    });
+    room.on('emo',(d,id)=>{
+      if(d&&Number.isInteger(d.k)&&d.k>=0&&d.k<EMOS.length+PHR.length)bub[id]={k:d.k,until:Date.now()+3500};
+    });
+    room.on('bcn',(d,id,pr)=>{
+      if(!d||!isFinite(d.x)||!isFinite(d.y))return;
+      beacons[id]={x:Math.max(0,Math.min(N,+d.x)),y:Math.max(0,Math.min(N,+d.y)),until:Date.now()+30000,name:pname(pr)};
+      toast('📍 '+pname(pr)+' says: look here!',3000);
     });
     room._poll();
   }catch(e){room=null}
 })();
-function remotes(){
+function remotes(smooth){
   if(!room)return [];
   let list=[];try{list=room.peers()}catch(_){return []}
   const out=[],seen={};
@@ -314,18 +417,29 @@ function remotes(){
     if(p.isMe)continue;const pr=p.presence||{};
     if(typeof pr.x!=='number'||typeof pr.y!=='number'||!isFinite(pr.x)||!isFinite(pr.y))continue;
     const tx=Math.max(0,Math.min(N,pr.x)),ty=Math.max(0,Math.min(N,pr.y));
-    let m=sm[p.peer];if(!m)m=sm[p.peer]={x:tx,y:ty};
-    m.x+=(tx-m.x)*0.25;m.y+=(ty-m.y)*0.25;seen[p.peer]=1;
-    out.push({x:m.x,y:m.y,av:(pr.a|0)%AVS.length,boat:!!pr.b});
+    let x=tx,y=ty;
+    if(smooth){let m=sm[p.peer];if(!m)m=sm[p.peer]={x:tx,y:ty};m.x+=(tx-m.x)*0.25;m.y+=(ty-m.y)*0.25;seen[p.peer]=1;x=m.x;y=m.y}
+    out.push({id:p.peer,x,y,av:Math.abs(pr.a|0)%AVS.length,boat:!!pr.b,name:pname(pr),col:Math.abs(pr.c|0)%PCOLS.length,fc:pr.fc|0,es:pr.es|0,ei:pr.ei|0});
   }
-  for(const k in sm)if(!seen[k])delete sm[k];
+  if(smooth)for(const k in sm)if(!seen[k])delete sm[k];
   return out;
 }
 function pushPresence(now){
   if(!room||now-lastPres<100)return;
-  const pa={x:Math.round(P.x*100)/100,y:Math.round(P.y*100)/100,a:myAv,b:onWater()?1:0},k=JSON.stringify(pa);
+  const pa={x:Math.round(P.x*100)/100,y:Math.round(P.y*100)/100,a:prof.av,b:onWater()?1:0,n:prof.name,c:prof.col,fc:foundCount(),es:evMine.n,ei:evMine.w},k=JSON.stringify(pa);
   if(k===lastKey)return;lastKey=k;lastPres=now;
   try{const r=room.presence(pa);if(r&&r.catch)r.catch(()=>{})}catch(_){}
+}
+function sayK(k){
+  const now=Date.now();if(now<sayT)return;sayT=now+900;
+  bub.me={k,until:now+3500};try{if(room)room.emit('emo',{k})}catch(_){}
+}
+let bcnT=0;
+function placeBeacon(){
+  const now=Date.now();if(now<bcnT)return;bcnT=now+2500;
+  beacons.me={x:P.x,y:P.y,until:now+30000,name:'You'};
+  try{if(room)room.emit('bcn',{x:Math.round(P.x*10)/10,y:Math.round(P.y*10)/10})}catch(_){}
+  toast(room?'📍 Beacon placed. Your friends can see it.':'📍 Beacon placed.',2000);
 }
 
 /* ---------- creatures ---------- */
@@ -342,22 +456,46 @@ function updateNear(now,night){
   }
   if(lev.until>now){
     const L=W0.lagoon,x=L.x+Math.sin(now/1500)*1.2,y=L.y+Math.cos(now/1800)*1.2,d=Math.hypot(x-P.x,y-P.y);
-    if(d<4.5&&d<best+1.5){near={lev:1,sp:SP[SP.length-1],x,y,d}}
+    if(d<4.5&&d<best+1.5){near={lev:1,sp:SPL,x,y,d}}
   }
 }
+const STILL=1.2;
+function friendNear(){for(const r of remotes()){if(Math.hypot(r.x-P.x,r.y-P.y)<7)return true}return false}
+function shyNeed(n){const sp=n.sp;if(sp.g)return friendNear()?STILL:25;return sp.r?STILL:0}
 function snap(){
   if(!near)return;
-  const sp=near.sp,moving=Math.hypot(P.vx,P.vy)>0.05;
-  if(sp.r&&moving){toast('Shh… hold still so it does not run away');return}
-  const first=!found[sp.id];
-  found[sp.id]=found[sp.id]||{n:0,t:Date.now()};found[sp.id].n++;
-  if(near.nest)shy[near.nest.id]=Date.now()+90000;
+  const sp=near.sp,need=shyNeed(near),held=Math.min(P.still,nearT);
+  if(held<need){toast(sp.g&&need>5?'The herd is wary of you alone. Bring a friend close, or hold very still.':'Shh… hold still so it does not run away');return}
+  const now=Date.now(),first=!found[sp.id];
+  let st=1+(near.d<1.8?1:0)+(held>=2.5?1:0);
+  found[sp.id]=found[sp.id]||{n:0,t:now,s:0};found[sp.id].n++;found[sp.id].s=Math.max(found[sp.id].s||0,st);
+  const nid=near.nest?near.nest.id:-1;
+  lastSnap={nid,t:now,sp:sp.id,duo:0};
+  if(near.nest)shy[near.nest.id]=now+90000;
   if(near.lev)lev.until=0;
+  if(sp.ev){const e=eventAt(now);if(e&&e.type===sp.ev){if(evMine.w!==e.w)evMine={w:e.w,n:0};evMine.n++;lastKey=''}}
+  if(nid>=0&&peerSnap[nid]&&now-peerSnap[nid]<6000)duo();
+  const stars=found[sp.id].s;
   $('#flash').style.opacity=.9;setTimeout(()=>$('#flash').style.opacity=0,80);
   try{navigator.vibrate&&navigator.vibrate(40)}catch(_){}
-  toast(first?'New discovery! '+sp.e+' '+sp.n+' ('+foundCount()+'/'+SP.length+')':'Nice shot! '+sp.e+' '+sp.n,first?3200:1600);
-  try{if(room)room.emit('found',{sp:sp.id,av:myAv,x:0})}catch(_){}
-  near=null;persist();
+  const sx='  '+'★'.repeat(stars)+'☆'.repeat(3-stars);
+  toast(first?'New discovery! '+sp.e+' '+sp.n+' ('+foundCount()+'/'+SP.length+')'+sx:'Nice shot! '+sp.e+' '+sp.n+sx,first?3200:1800);
+  try{if(room)room.emit('found',{sp:sp.id,nid})}catch(_){}
+  near=null;nearId=null;persist();
+}
+function wishReward(){
+  const w=SP.find(x=>x.rw),first=!found[w.id];
+  found[w.id]=found[w.id]||{n:0,t:Date.now(),s:3};found[w.id].n++;
+  toast('✨ The crew made a wish together! '+(first?'New discovery: '+w.e+' '+w.n:'The Wish sprite smiles at you.'),5200);persist();
+}
+function crewTick(now){
+  const ev=eventAt(now);
+  if(!ev){crew=null;return}
+  const mine=evMine.w===ev.w?evMine.n:0;let tot=mine,pl=1;
+  for(const r of remotes()){pl++;if(r.ei===ev.w)tot+=r.es}
+  const goal=Math.max(3,3*pl);crew={ev,tot,goal,pl,mine};
+  if(seenEv!==ev.w){seenEv=ev.w;toast(ev.type==='bloom'?'🦋 A Bloom begins! Butterflies and glow fish appear everywhere. Work together!':'☄️ A comet crosses the sky! Comet foxes are out. Work together!',5200)}
+  if(tot>=goal&&mine>0&&save.rw!==ev.w){save.rw=ev.w;wishReward()}
 }
 $('#photo').addEventListener('click',snap);
 
@@ -414,6 +552,11 @@ function currentGoal(now,night){
   const crab=W0.nests[W0.nests.length-1];
   if(!found.crab)return {t:'📷 Photograph the <b>hermit crab</b> on the beach.',tg:{x:crab.x,y:crab.y}};
   const c=foundCount();
+  if(crew&&c>=2){
+    let b=null,bd=1e9;for(const n of W0.nests){if(SP[n.sp].ev!==crew.ev.type||shy[n.id]>now||!nestActive(n,now,night))continue;const d=Math.hypot(n.x-P.x,n.y-P.y);if(d<bd){bd=d;b=n}}
+    const left=Math.max(1,Math.round((crew.ev.end-now)/1000)),bl=crew.ev.type==='bloom';
+    return {t:(bl?'🦋 <b>Bloom!</b> ':'☄️ <b>Comet night!</b> ')+'Crew photos <b>'+crew.tot+'/'+crew.goal+'</b> ('+crew.pl+' exploring, '+left+'s left). Find '+(bl?'🦋 and 🐠':'🦊')+'!',tg:b};
+  }
   if(c<4){
     let b=null,bd=1e9;
     for(const n of W0.nests){if(found[SP[n.sp].id]||!nestActive(n,now,night)||shy[n.id]>now||SP[n.sp].r)continue;const d=Math.hypot(n.x-P.x,n.y-P.y);if(d<bd){bd=d;b=n}}
@@ -429,7 +572,8 @@ function currentGoal(now,night){
   }
   if(!found.leviathan)return {t:'⛩️ Bring the symbols to the <b>Tide Altar</b> on the main island. The symbols change every 3 minutes.',tg:W0.altar};
   if(!SP.some(s=>s.t==='night'&&found[s.id]))return {t:'🌙 Some creatures only come out at <b>night</b>. Find one!',tg:null};
-  return {t:'📖 Complete your Field Guide: <b>'+c+'/'+SP.length+'</b>. Rare ones are shy. Hold still!',tg:null};
+  if(!SP.some(s=>s.h.includes('cave')&&found[s.id]))return {t:'🕳️ Find the dark <b>cave</b> in the rocky highlands and photograph what lives inside.',tg:nearestTile(t=>t===7)};
+  return {t:'📖 Complete your Field Guide: <b>'+c+'/'+SP.length+'</b>. Try rain, fog, herds with a friend, and crew events. Hold still for shy ones!',tg:null};
 }
 
 /* ---------- loop ---------- */
@@ -437,12 +581,19 @@ let last=performance.now(),goalT=0,miniT=0;
 function frame(nowp){
   const dt=Math.min(0.05,(nowp-last)/1000);last=nowp;
   const now=Date.now(),night=isNight(now);
-  if($('#welcome').classList.contains('on')||$('#altar').classList.contains('on')||$('#guide').classList.contains('on')||$('#map').classList.contains('on')){P.vx=P.vy=0}
+  if($('#welcome').classList.contains('on')||$('#crew').classList.contains('on')||$('#altar').classList.contains('on')||$('#guide').classList.contains('on')||$('#map').classList.contains('on')){P.vx=P.vy=0}
   else{
     let vx=0,vy=0;
     if(keys.has('a')||keys.has('arrowleft'))vx--;if(keys.has('d')||keys.has('arrowright'))vx++;
     if(keys.has('w')||keys.has('arrowup'))vy--;if(keys.has('s')||keys.has('arrowdown'))vy++;
     if(joy){const dx=joy.cx-joy.sx,dy=joy.cy-joy.sy,l=Math.hypot(dx,dy);if(l>8){const m=Math.min(1,l/55);vx+=dx/l*m;vy+=dy/l*m}}
+    const manual=vx||vy;
+    if(manual&&followId){followId=null;toast('Stopped following.',1400)}
+    if(!manual&&followId){
+      const r=remotes().find(q=>q.id===followId);
+      if(!r){followId=null;toast('Lost your friend.',1600)}
+      else{const dx=r.x-P.x,dy=r.y-P.y,d=Math.hypot(dx,dy);if(d>2.4){vx=dx/d;vy=dy/d}}
+    }
     const l=Math.hypot(vx,vy);if(l>1){vx/=l;vy/=l}
     const sp=onWater()?4.6:3.2;
     const nx=P.x+vx*sp*dt,ny=P.y+vy*sp*dt;
@@ -459,12 +610,17 @@ function frame(nowp){
   }
   pushPresence(now);
   updateNear(now,night);
+  {const id=near?(near.nest?near.nest.id:'L'):null;if(id!==nearId){nearId=id;nearT=0}else nearT+=dt}
   const st=nearStone();if(st)readStone(st,now);
   // photo button
   const pb=$('#photo');
-  if(near){pb.style.display='block';pb.firstChild.textContent=near.sp.r?(moving?'🤫':'📷'):'📷';$('#pl').textContent=near.sp.r&&moving?'Hold still':near.sp.n}
-  else pb.style.display='none';
-  if(near&&near.sp.r&&P.still>1.1&&near.d<3.4)snap();
+  if(near){
+    const need=shyNeed(near),held=Math.min(P.still,nearT);
+    pb.style.display='block';
+    pb.firstChild.textContent=held<need?'🤫':'📷';
+    $('#pl').textContent=held<need?(need>5?'Wary… '+Math.ceil(need-held)+'s':'Hold still'):near.sp.n;
+    if(need>0&&held>=need&&near.d<3.4)snap();
+  }else pb.style.display='none';
   // prompt
   const pr=$('#prompt');
   if(nearAltar()&&!$('#altar').classList.contains('on')){pr.style.display='block';$('#pbtn').textContent='⛩️ Use the Tide Altar'}
@@ -472,9 +628,10 @@ function frame(nowp){
   // hud
   if(nowp-goalT>400){
     goalT=nowp;
+    crewTick(now);
     const g=currentGoal(now,night);G.cur=g;
     $('#goal').innerHTML=g.t;
-    {let m=now;while(isNight(m)===night&&m-now<DAY)m+=15000;const mins=Math.max(1,Math.round((m-now)/60000));$('#clock').textContent=(night?'🌙 Night':'☀️ Day')+' · '+(night?'dawn':'dusk')+' in ~'+mins+'m';}
+    {let m=now;while(isNight(m)===night&&m-now<DAY)m+=15000;const mins=Math.max(1,Math.round((m-now)/60000));const wx=weatherAt(now);$('#clock').textContent=(night?'🌙 Night':'☀️ Day')+(wx==='rain'?' 🌧️':wx==='fog'?' 🌫️':'')+' · '+(night?'dawn':'dusk')+' in ~'+mins+'m';}
     {let n=0;try{n=room?room.peers().filter(p=>!p.isMe).length:0}catch(_){}$('#who').textContent=room?'👥 '+(n+1)+' here':'👤 Solo'}
     $('#gcount').textContent='📖 '+foundCount()+'/'+SP.length;
   }
@@ -485,6 +642,19 @@ function frame(nowp){
 const G={cur:null};
 
 /* ---------- drawing ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function tag(X,Y,name,col,tp){
+  ctx.font='800 '+Math.round(tp*0.36)+'px system-ui,sans-serif';
+  const w=ctx.measureText(name).width+tp*0.34,h=tp*0.5;
+  ctx.fillStyle='rgba(8,20,40,.78)';rr(X-w/2,Y-h/2,w,h,h/2);ctx.fill();
+  ctx.fillStyle=PCOLS[col];ctx.fillText(name,X,Y+tp*0.02);
+}
+function bubble(X,Y,b,tp,now){
+  if(!b||b.until<now)return;
+  const isE=b.k<EMOS.length,txt=isE?EMOS[b.k]:PHR[b.k-EMOS.length];
+  if(isE){ctx.fillStyle='rgba(255,255,255,.92)';ctx.beginPath();ctx.arc(X,Y,tp*0.58,0,6.3);ctx.fill();ctx.font=Math.round(tp*0.9)+'px system-ui,sans-serif';ctx.fillStyle='#000';ctx.fillText(txt,X,Y+tp*0.04)}
+  else{ctx.font='800 '+Math.round(tp*0.42)+'px system-ui,sans-serif';const w=ctx.measureText(txt).width+tp*0.5,h=tp*0.7;ctx.fillStyle='rgba(255,255,255,.95)';rr(X-w/2,Y-h/2,w,h,h/2);ctx.fill();ctx.fillStyle='#08142a';ctx.fillText(txt,X,Y+tp*0.03)}
+}
 function draw(now,night,nowp){
   const w=cv.width,h=cv.height,tp=TP;
   ctx.fillStyle='#1d4f8f';ctx.fillRect(0,0,w,h);
@@ -503,7 +673,7 @@ function draw(now,night,nowp){
     if(t===6){ctx.fillStyle='rgba(255,120,30,'+(0.25+0.2*Math.sin(now/400+x+y))+')';ctx.fillRect(X,Y,Math.ceil(tp)+1,Math.ceil(tp)+1)}
     const hd=hash2(x,y,77);let e=null;
     if(t===2&&hd<0.05)e='🌴';else if(t===3){if(hd<0.05)e='🌸';else if(hd<0.1)e='🌳'}
-    else if(t===4&&hd<0.42)e=hd<0.2?'🌴':'🌳';else if(t===5&&hd<0.1)e='🪨';
+    else if(t===4&&hd<0.42)e=hd<0.2?'🌴':'🌳';else if(t===5&&hd<0.1)e='🪨';else if(t===7&&hd<0.07)e='💎';
     if(e)dec.push([e,X+tp/2,Y+tp/2]);
   }
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=Math.round(tp*0.85)+'px system-ui,sans-serif';
@@ -526,7 +696,7 @@ function draw(now,night,nowp){
     if(Math.abs(n.x-P.x)>w/tp/2+2||Math.abs(n.y-P.y)>h/tp/2+2)continue;
     const p=creaturePos(n,now),X=sx(p.x),Y=sy(p.y),s=SP[n.sp];
     ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(X,Y+tp*0.35,tp*0.35,tp*0.12,0,0,6.3);ctx.fill();
-    if(s.r){ctx.fillStyle='rgba(255,210,63,'+(0.15+0.1*Math.sin(now/300))+')';ctx.beginPath();ctx.arc(X,Y,tp*0.7,0,6.3);ctx.fill()}
+    if(s.r||s.ev){const gc=s.ev?'255,140,255':s.g?'160,220,255':'255,210,63';ctx.fillStyle='rgba('+gc+','+(0.15+0.1*Math.sin(now/300))+')';ctx.beginPath();ctx.arc(X,Y,tp*0.7,0,6.3);ctx.fill()}
     ctx.fillText(s.e,X,Y);
   }
   if(lev.until>now){
@@ -535,26 +705,30 @@ function draw(now,night,nowp){
     ctx.font=Math.round(tp*2.2)+'px system-ui,sans-serif';ctx.fillText('🐲',X,Y);
   }
   // other players
-  ctx.font=Math.round(tp*0.95)+'px system-ui,sans-serif';
-  for(const r of remotes()){
-    const X=sx(r.x),Y=sy(r.y);if(X<-60||Y<-60||X>w+60||Y>h+60)continue;
+  for(const r of remotes(true)){
+    const X=sx(r.x),Y=sy(r.y);if(X<-80||Y<-80||X>w+80||Y>h+80)continue;
+    ctx.font=Math.round(tp*0.95)+'px system-ui,sans-serif';
     ctx.fillText(r.boat?'🛶':AVS[r.av],X,Y);
-    if(r.boat){ctx.font=Math.round(tp*0.6)+'px system-ui,sans-serif';ctx.fillText(AVS[r.av],X,Y-tp*0.3);ctx.font=Math.round(tp*0.95)+'px system-ui,sans-serif'}
-    ctx.fillStyle='rgba(8,20,40,.75)';ctx.beginPath();ctx.arc(X,Y-tp*0.85,tp*0.14,0,6.3);ctx.fill();
+    if(r.boat){ctx.font=Math.round(tp*0.6)+'px system-ui,sans-serif';ctx.fillText(AVS[r.av],X,Y-tp*0.3)}
+    tag(X,Y-tp*0.85,r.name,r.col,tp);
+    bubble(X,Y-tp*1.6,bub[r.id],tp,now);
   }
   // player
   ctx.font=Math.round(tp*0.95)+'px system-ui,sans-serif';
   const cx=w/2,cy=h/2;
   if(onWater()){
     ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.ellipse(cx,cy+tp*0.3,tp*0.7+Math.sin(now/200)*2,tp*0.22,0,0,6.3);ctx.fill();
-    ctx.fillText('🛶',cx,cy+tp*0.1);ctx.font=Math.round(tp*0.6)+'px system-ui,sans-serif';ctx.fillText(AVS[myAv],cx,cy-tp*0.25);
+    ctx.fillText('🛶',cx,cy+tp*0.1);ctx.font=Math.round(tp*0.6)+'px system-ui,sans-serif';ctx.fillText(AVS[prof.av],cx,cy-tp*0.25);
   }else{
     ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(cx,cy+tp*0.4,tp*0.3,tp*0.1,0,0,6.3);ctx.fill();
-    ctx.fillText(AVS[myAv],cx,cy);
+    ctx.fillText(AVS[prof.av],cx,cy);
   }
+  tag(cx,cy-tp*0.85,myName(),prof.col,tp);
+  bubble(cx,cy-tp*1.6,bub.me,tp,now);
   // hold-still ring
-  if(near&&near.sp.r){
-    const prog=Math.min(1,P.still/1.1),X=sx(near.x),Y=sy(near.y);
+  const nd=near?shyNeed(near):0;
+  if(near&&nd>0){
+    const prog=Math.min(1,Math.min(P.still,nearT)/nd),X=sx(near.x),Y=sy(near.y);
     ctx.lineWidth=Math.max(3,tp*0.1);ctx.strokeStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(X,Y,tp*0.8,0,6.3);ctx.stroke();
     ctx.strokeStyle='#ffd23f';ctx.beginPath();ctx.arc(X,Y,tp*0.8,-1.57,-1.57+6.28*prog);ctx.stroke();
   }
@@ -564,6 +738,36 @@ function draw(now,night,nowp){
     const g=ctx.createRadialGradient(cx,cy,tp*1.5,cx,cy,tp*7);
     g.addColorStop(0,'rgba(6,10,46,'+(dark*0.25)+')');g.addColorStop(1,'rgba(6,10,46,'+Math.min(0.8,dark)+')');
     ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  }
+  // weather
+  const wx=weatherAt(now);
+  if(wx==='rain'){
+    ctx.fillStyle='rgba(40,60,90,.22)';ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle='rgba(200,225,255,.55)';ctx.lineWidth=Math.max(1,dpr);ctx.beginPath();
+    for(let i=0;i<110;i++){const rx=(hash2(i,1,70)*w+now*0.05*dpr)%w,ry=(hash2(i,2,70)*h+now*0.4*dpr)%h;ctx.moveTo(rx,ry);ctx.lineTo(rx-tp*0.12,ry+tp*0.45)}
+    ctx.stroke();
+  }else if(wx==='fog'){
+    const g=ctx.createRadialGradient(cx,cy,tp*2.5,cx,cy,tp*9);g.addColorStop(0,'rgba(225,235,245,.10)');g.addColorStop(1,'rgba(225,235,245,.6)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  }
+  if(tileAt(P.x,P.y)===7){
+    const g=ctx.createRadialGradient(cx,cy,tp*1.8,cx,cy,tp*6);g.addColorStop(0,'rgba(8,4,16,0)');g.addColorStop(1,'rgba(8,4,16,.88)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  }
+  // beacons
+  for(const id in beacons){
+    const b=beacons[id];if(b.until<now){delete beacons[id];continue}
+    const X=sx(b.x),Y=sy(b.y),pu=(now/700)%1,m=36*dpr;
+    if(X>m&&X<w-m&&Y>m&&Y<h-m){
+      ctx.strokeStyle='rgba(255,90,90,'+(1-pu)+')';ctx.lineWidth=3*dpr;ctx.beginPath();ctx.arc(X,Y,tp*(0.3+pu*1.2),0,6.3);ctx.stroke();
+      ctx.font=Math.round(tp*1.2)+'px system-ui,sans-serif';ctx.fillText('📍',X,Y-tp*0.45);
+      tag(X,Y+tp*0.35,b.name,0,tp);
+    }else{
+      const a=Math.atan2(b.y-P.y,b.x-P.x),ca=Math.cos(a),sa=Math.sin(a);
+      const t=Math.min((w/2-m)/Math.max(0.001,Math.abs(ca)),(h/2-m)/Math.max(0.001,Math.abs(sa)));
+      const ex=cx+ca*t,ey=cy+sa*t;
+      ctx.fillStyle='rgba(220,50,50,.92)';ctx.beginPath();ctx.arc(ex,ey,tp*0.55,0,6.3);ctx.fill();
+      ctx.font=Math.round(tp*0.7)+'px system-ui,sans-serif';ctx.fillStyle='#fff';ctx.fillText('📍',ex,ey);
+      ctx.font='800 '+Math.round(tp*0.34)+'px system-ui,sans-serif';ctx.fillText(Math.round(Math.hypot(b.x-P.x,b.y-P.y))+'',ex-ca*tp*0.9,ey-sa*tp*0.9);
+    }
   }
   // goal arrow
   const g=G.cur;
@@ -598,6 +802,7 @@ function drawMini(c,size,big){
     if(explored[Math.floor(W0.altar.y)*N+Math.floor(W0.altar.x)])x.fillText('⛩️',W0.altar.x*s,W0.altar.y*s);
   }
   x.fillStyle='#fff';for(const r of remotes()){x.beginPath();x.arc(r.x*s,r.y*s,big?4:2.2,0,6.3);x.fill()}
+  for(const id in beacons){const b=beacons[id];if(b.until<Date.now())continue;x.fillStyle='#ff4d4d';x.beginPath();x.arc(b.x*s,b.y*s,big?5:3,0,6.3);x.fill()}
   x.fillStyle='#ffd23f';x.beginPath();x.arc(P.x*s,P.y*s,big?5:3,0,6.3);x.fill();
   x.strokeStyle='#000';x.lineWidth=1;x.stroke();
 }
@@ -607,7 +812,7 @@ function openGuide(){
   $('#gt').textContent='📖 Field Guide '+foundCount()+'/'+SP.length;
   $('#gg').innerHTML=SP.map(s=>{
     const f=found[s.id];
-    return '<div class="card'+(f?' got':'')+'"><div class="e'+(f?'':' q')+'">'+s.e+'</div><div class="n">'+(f?s.n:'???')+'</div><div class="h">'+(f?'Photos: '+f.n+'<br>':'')+s.hint+'</div></div>';
+    return '<div class="card'+(f?' got':'')+'"><div class="e'+(f?'':' q')+'">'+s.e+'</div><div class="n">'+(f?s.n:'???')+'</div><div class="h">'+(f?'Photos: '+f.n+(f.s?' '+'★'.repeat(f.s)+'☆'.repeat(3-f.s):'')+'<br>':'')+s.hint+'</div></div>';
   }).join('');
   const now=Date.now(),p=Math.floor(now/PER);
   $('#gj').innerHTML=W0.stones.map(s=>{
@@ -618,11 +823,49 @@ function openGuide(){
   }).join('<br>');
   $('#guide').classList.add('on');
 }
-$('#who').onclick=()=>toast(room?'Friends appear on the map as you explore. Find them!':'Solo mode. Check your internet connection, then reload.',3500);
+function buildProf(){
+  $('#avg').innerHTML=AVS.map((a,i)=>'<button data-i="'+i+'">'+a+'</button>').join('');
+  $('#cols').innerHTML=PCOLS.map((c,i)=>'<button data-i="'+i+'" style="background:'+c+'"></button>').join('');
+  $('#nm').value=prof.name;markProf();
+}
+function markProf(){
+  [...$('#avg').children].forEach((b,i)=>b.classList.toggle('on',i===prof.av));
+  [...$('#cols').children].forEach((b,i)=>b.classList.toggle('on',i===prof.col));
+}
+$('#avg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){prof.av=+b.dataset.i;markProf()}});
+$('#cols').addEventListener('click',e=>{const b=e.target.closest('button');if(b){prof.col=+b.dataset.i;markProf()}});
+function openProfile(){$('#crew').classList.remove('on');buildProf();$('#bStart').textContent='Save';$('#welcome').classList.add('on','edit')}
+function mkRow(av,name,col,sub,btn){
+  const d=document.createElement('div');d.className='pl';
+  const a=document.createElement('span');a.className='av';a.textContent=av;
+  const n=document.createElement('div');n.className='nn';n.style.color=PCOLS[col];n.textContent=name;
+  const sm_=document.createElement('small');sm_.textContent=sub;n.appendChild(sm_);
+  d.append(a,n);if(btn)d.appendChild(btn);return d;
+}
+function openCrew(){
+  const cl=$('#cl');cl.textContent='';
+  const rs=remotes().map(r=>Object.assign({d:Math.hypot(r.x-P.x,r.y-P.y)},r)).sort((a,b)=>a.d-b.d);
+  cl.appendChild(mkRow(AVS[prof.av],myName()+' (you)',prof.col,foundCount()+'/'+SP.length+' found',null));
+  let tot=foundCount();
+  for(const r of rs){
+    tot+=r.fc;
+    const b=document.createElement('button');b.textContent=followId===r.id?'Stop':'Follow';
+    b.onclick=()=>{followId=followId===r.id?null:r.id;$('#crew').classList.remove('on');if(followId)toast('Following '+r.name+'. Move to stop.',2400)};
+    cl.appendChild(mkRow(AVS[r.av],r.name,r.col,Math.round(r.d)+' tiles away · '+r.fc+' found',b));
+  }
+  $('#ct').textContent=room?(rs.length+1)+' explorer'+(rs.length?'s':'')+' here. Combined discoveries: '+tot+'.'+(crew?' Event crew goal: '+crew.tot+'/'+crew.goal+'.':''):'Solo mode. Check your internet connection, then reload.';
+  $('#crew').classList.add('on');
+}
+$('#who').onclick=openCrew;$('#cx').onclick=()=>$('#crew').classList.remove('on');$('#cedit').onclick=openProfile;
+$('#emo').innerHTML='<div class="eg">'+EMOS.map((e,i)=>'<button data-k="'+i+'">'+e+'</button>').join('')+'</div><div class="pg">'+PHR.map((t,i)=>'<button data-k="'+(EMOS.length+i)+'">'+t+'</button>').join('')+'</div><button class="alt" id="emx" style="width:100%;margin-top:8px">Close</button>';
+$('#emo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id!=='emx')sayK(+b.dataset.k);$('#emo').classList.remove('on')});
+$('#bTalk').onclick=()=>$('#emo').classList.toggle('on');
+$('#bBeacon').onclick=placeBeacon;
 $('#bGuide').onclick=openGuide;$('#gx').onclick=()=>$('#guide').classList.remove('on');
 $('#bMap').onclick=()=>{drawMini($('#bigmap'),340,true);$('#map').classList.add('on')};
 $('#mx').onclick=()=>$('#map').classList.remove('on');
-$('#bStart').onclick=()=>{$('#welcome').classList.remove('on');persist()};
+$('#bStart').onclick=()=>{prof.name=clean($('#nm').value);$('#welcome').classList.remove('on','edit');lastKey='';persist()};
+buildProf();
 if(!save.seen)$('#welcome').classList.add('on');
 renderAltar();
 requestAnimationFrame(frame);
