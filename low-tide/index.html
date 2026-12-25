@@ -363,9 +363,9 @@ function makeRoom(){
         es=es.filter(x=>x&&typeof x.s==='number').sort((a,b)=>a.s-b.s);
         let tr=track[id];
         if(!tr){tr=track[id]={t:v.t,at:now};evSeen[id]=es.length?es[es.length-1].s:0}
-        else if(tr.t!==v.t){tr.t=v.t;tr.at=now}
+        else if(tr.t!==v.t){tr.t=v.t;tr.at=now;tr.live=1}
         if(now-tr.at>12000){ if(now-v.t>600000)fetch(url('p/'+id),{method:'DELETE'}).catch(()=>{}); continue }
-        out.push({peer:id,isMe:false,presence:v,at:tr.at});
+        out.push({peer:id,isMe:false,presence:v,at:tr.at,live:tr.live});
         for(const x of es)if(x.s>evSeen[id]){evSeen[id]=x.s;const h=handlers[x.tp];if(h)try{h(x.d,id,v)}catch(_){}}
       }
       live=out;

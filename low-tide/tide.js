@@ -96,7 +96,7 @@ function ring(){
 function good(d){return d&&typeof d==='object'&&Number.isSafeInteger(d.s)&&d.s>0&&!done.has(d.s)&&clampI(d.lv,1,9)===d.lv&&clampI(d.n,1,8)===d.n&&isFinite(d.el)&&d.el>=0&&d.el<20*60000}
 function tidePeers(){
   if(!room)return null;let b=null,l=[];try{l=room.peers()}catch(_){}
-  for(const p of l){const d=p.presence&&p.presence.td;if(p.isMe||!good(d)||(p.at&&now()-p.at>STALE))continue;if(!b||d.s<b.d.s)b={d,at:p.at||now()}}
+  for(const p of l){const d=p.presence&&p.presence.td;if(p.isMe||!p.live||!good(d)||(p.at&&now()-p.at>STALE))continue;if(!b||d.s<b.d.s)b={d,at:p.at||now()}}
   return b;
 }
 function adopt(b){
