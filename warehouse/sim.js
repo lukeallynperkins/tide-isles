@@ -147,7 +147,7 @@ function swing(S,h,i,ax,ay){
   }
 }
 function caught(S,h,i,e){
-  h.hp--;h.inv=1.8;S.st[3]++;
+  h.hp--;h.inv=2.5;S.st[3]++;
   if(h.hid>=0)out(S,h,K.boxRest);
   if(h.hp>0){fx(S,'ow',h.x,h.y,i);return}
   h.hp=0;h.dn=1;h.rv=0;fx(S,'got',h.x,h.y,i);
@@ -175,10 +175,10 @@ function mon(S,e,dt){
     if(g>=0&&dist(e.x,e.y,e.lx,e.ly)<M.r){e.m='wind';e.t=Math.max(.42,.62-.03*S.l);e.fx=e.lx>e.x?1:-1;break}
     go(e.lx,e.ly,v);break}
   case'wind':if(e.t<=0){const h=S.H[e.tg];e.m='chase';
-      if(h&&!h.dn&&h.hid<0&&h.inv<=0&&dist(e.x,e.y,h.x,h.y)<M.r+.35){e.m='gloat';e.t=1.3;fx(S,'grab',h.x,h.y,e.id);caught(S,h,e.tg,e)}else{e.m='gloat';e.t=.45;fx(S,'miss',e.x,e.y,e.id)}}break;
+      if(h&&!h.dn&&h.hid<0&&h.inv<=0&&dist(e.x,e.y,h.x,h.y)<M.r+.35){e.m='gloat';e.t=2;fx(S,'grab',h.x,h.y,e.id);caught(S,h,e.tg,e)}else{e.m='gloat';e.t=.45;fx(S,'miss',e.x,e.y,e.id)}}break;
   case'pull':{ // it saw you climb in
     const i=S.H.findIndex(h=>h.hid===e.bx);if(i<0){e.m='look';e.t=1;e.lx=e.x;e.ly=e.y;break}const h=S.H[i];
-    if(dist(e.x,e.y,h.x,h.y)>.8&&e.t>-4){go(h.x,h.y,v);e.sh=0}else{e.sh=(e.sh||0)+dt;if(e.sh>.9){e.m='gloat';e.t=1.4;e.sh=0;fx(S,'grab',h.x,h.y,e.id);caught(S,h,i,e)}}break}
+    if(dist(e.x,e.y,h.x,h.y)>.8&&e.t>-4){go(h.x,h.y,v);e.sh=0}else{e.sh=(e.sh||0)+dt;if(e.sh>.9){e.m='gloat';e.t=2;e.sh=0;fx(S,'grab',h.x,h.y,e.id);caught(S,h,i,e)}}break}
   }
 }
 /* ---- sending the whole picture to the other device in few letters ---- */
