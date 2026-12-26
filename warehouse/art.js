@@ -3,7 +3,7 @@
 (function(root){
 'use strict';
 const Sim=root.Sim,{W,H,at}=Sim,TAU=Math.PI*2;
-const INK='#0a0c16',PEN='#7dffb0',COL=['#ff9d3c','#58c4ff'],DEEP=['#b85c0c','#1f78b8'],PAPER='#fff4dc';
+const INK='#0a0c16',PEN='#7dffb0',COL=['#ff9d3c','#58c4ff','#bd8cff'],DEEP=['#b85c0c','#1f78b8','#6f3fb8'],PAPER='#fff4dc';
 /* ---- drawing with a wobbly pen ---- */
 const hash=n=>{n=Math.sin(n*127.1)*43758.5453;return n-Math.floor(n)-.5};
 function pen(c,P,k,o){ // P: [x,y,...] in drawing pixels, k: scale, o: {f fill, s stroke, w width, c closed, j jitter, b beat}
@@ -64,20 +64,22 @@ function eyes(c,k,b,t,o){const bl=hash(Math.floor(t/140)+(o.id||0)*9)>.47?.15:1;
 /* only the eyes, for when it stands in the dark */
 function eyeglow(c,x,y,h,t,o,a){const k=h/810;c.save();c.globalAlpha*=a;c.translate(x-(o.face>0?-20:20)*k,y-450*k);if(o.face>0)c.scale(-1,1);const bl=hash(Math.floor(t/140)+(o.id||0)*9)>.47?.12:1;EYES.forEach(e=>{el(c,e[0]*k,e[1]*k,(e[2]+4)*k,(e[3]+3)*bl*k,'#d8ff9a')});c.restore()}
 
-/* ---- the two kids: feet at 150,840 and 990,808 in the drawing ---- */
+/* ---- the first two kids are in the drawing, with their feet at 150,840 and 990,808. The third is new, made to match ---- */
 const K0=P=>off(P,152,840),K1=P=>off(P,990,808);
 const KID=[
  {head:K0([98,468,118,460,150,456,172,462,184,500,180,550,162,578,144,578,120,566,102,530,92,495]),cap:K0([62,462,100,440,160,430,190,436,186,452,130,464,70,474]),
   eye:[[103-152,490-840,10,22]],smile:K0([108,528,122,534,142,518]),spine:[152-152,578-840,158-152,680-840,170-152,760-840],hip:[170-152,760-840],sh:[150-152,668-840],h:410},
  {head:K1([950,470,975,458,1005,466,1016,500,1008,538,984,558,962,552,946,528,942,498]),cap:K1([914,466,940,448,985,444,1026,446,1026,456,980,460,936,466,918,472]),
-  eye:[[968-990,482-808,11,12],[984-990,478-808,7,9]],smile:K1([960,522,976,530,994,516,998,496]),spine:[966-990,556-808,970-990,640-808,992-990,738-808],hip:[992-990,738-808],sh:[976-990,694-808],h:374}];
+  eye:[[968-990,482-808,11,12],[984-990,478-808,7,9]],smile:K1([960,522,976,530,994,516,998,496]),spine:[966-990,556-808,970-990,640-808,992-990,738-808],hip:[992-990,738-808],sh:[976-990,694-808],h:374},
+ {head:[-52,-318,-34,-350,2,-360,40,-348,56,-314,50,-276,22,-250,-14,-248,-44,-272],cap:[-60,-336,-52,-362,-20,-388,22,-390,50,-366,54,-346,92,-344,94,-334,40,-332,-10,-338,-56,-326],
+  eye:[[-24,-310,9,14],[14,-312,9,14]],smile:[-28,-280,-6,-264,18,-268,34,-290],spine:[2,-250,-4,-170,4,-76],hip:[4,-76],sh:[-1,-152],h:392}];
 const LEAF=[[0,0,-4,-40,-8,-90,-4,-140],[-6,-88,-40,-120,-70,-170,-46,-178,-18,-140,0,-100],[-4,-90,-20,-170,-20,-236,0,-248,16,-232,14,-150,6,-96],[0,-90,20,-130,52,-182,66,-172,48,-130,14,-92]];
 function leaf(c,k,b,glow){pen(c,LEAF[0],k,{b,s:'#0f3a25',w:26,j:2});pen(c,LEAF[0],k,{b,s:'#4ee08a',w:14,j:2});for(let i=1;i<4;i++)pen(c,LEAF[i],k,{b,f:glow?'#d6ffe4':i===2?'#4ee08a':'#2fb868',s:'#0f3a25',w:9,c:1,j:3})}
 /* o: face, move, swing 0..1, scared, dn, b */
 function kid(c,i,x,y,h,t,o){
   const Q=KID[i],k=h/Q.h,b=o.b||0,L=(P,col,w)=>{pen(c,P,k,{b,s:INK,w:w+11,j:3});pen(c,P,k,{b,s:col,w,j:3})};
   c.save();c.translate(x,y);if(i===1?o.face>0:o.face<0)c.scale(-1,1); // the first kid is drawn looking left like the second; both turn to face
-  if(i===0)c.scale(-1,1);
+  if(i===0)c.scale(-1,1);if(i===2)c.scale(-1,1);
   const m=o.move?Math.sin(t/62):0,m2=o.move?Math.cos(t/62):0,hx=Q.hip[0],hy=Q.hip[1],bob=o.move?-Math.abs(m2)*14:Math.sin(t/420)*3;
   // legs
   L([hx,hy+bob,hx-30+m*34,(hy+bob)*.5,hx-52+m*70,-Math.max(0,m2)*26],COL[i],17);L([hx,hy+bob,hx+22-m*34,(hy+bob)*.5,hx+40-m*70,-Math.max(0,-m2)*26],COL[i],17);
@@ -99,7 +101,7 @@ function kid(c,i,x,y,h,t,o){
   c.restore();
 }
 /* just the face, for the corner of the screen and for arrows */
-function face(c,i,x,y,r,t,o){o=o||{};const Q=KID[i],k=r/74,b=o.b||0,cx=i?-10:-13,cy=i?-300:-330;c.save();c.translate(x,y);if(i===0)c.scale(-1,1);c.translate(-cx*k,-cy*k);
+function face(c,i,x,y,r,t,o){o=o||{};const Q=KID[i],k=r/74,b=o.b||0,cx=[-13,-10,2][i],cy=[-330,-300,-318][i];c.save();c.translate(x,y);if(i===0)c.scale(-1,1);c.translate(-cx*k,-cy*k);
   pen(c,Q.head,k,{b,f:o.dn?'#b9c4b4':PAPER,s:INK,w:11,c:1,j:2});
   if(o.dn)Q.eye.forEach(e=>{pen(c,[e[0]-10,e[1]-12,e[0]+10,e[1]+12],k,{b,s:INK,w:7,j:1});pen(c,[e[0]+10,e[1]-12,e[0]-10,e[1]+12],k,{b,s:INK,w:7,j:1})});
   else Q.eye.forEach(e=>{pen(c,oval(e[0],e[1],e[2]+1,e[3]+1),k,{b,f:'#fff',s:INK,w:6,c:1,j:1});el(c,(e[0]-2)*k,(e[1]+2)*k,e[2]*.55*k,e[3]*.6*k,INK)});

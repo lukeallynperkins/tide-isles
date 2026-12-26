@@ -1,6 +1,7 @@
 /* Spooky Dark Warehouse: the rules. No drawing, no network.
-   One device runs step() for both kids; the other device only sees the result.
-   Everything that matters lives in plain data (S), so the other device can take over at any moment. */
+   One device runs step() for all the kids; the other devices only see the result.
+   A game has three places. A place with nobody in it has on=0 and dn=1, so nothing chases it or waits for it.
+   Everything that matters lives in plain data (S), so another device can take over at any moment. */
 (function(root){
 'use strict';
 /* The warehouse. # wall, D monster door, S shelf, C crate, B box to hide in */
@@ -35,23 +36,26 @@ const solid=(x,y)=>at(x,y)!=='.';
 const BOX=[],FLOOR=[];
 for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(at(x,y)==='B')BOX.push({x:x+.5,y:y+.5});if(at(x,y)==='.')FLOOR.push([x+.5,y+.5])}
 const DOOR=[[5,1.5],[15,1.5],[1.5,15],[18.5,15],[11,22.5]];
-const START=[[8.6,13.5],[11.4,13.5]];
+const START=[[8.6,13.5],[11.4,13.5],[10,13.2]];
 
 /* ---- knobs. Change these to make it easier or harder ---- */
 const K={hearts:3,maxHearts:5,coinsPerHeart:10,kid:4.1,level:25,levelLast:15,levels:6,hide:7,boxRest:9,
   reach:1.75,hitGap:.5,rescue:1.6,back:4,coins:9,coinGap:2.6,dizzy:.9,mad:3.4};
 /* the monster from the drawing, big and little: hits it takes, speed, arm reach, coins it drops */
 const MON=[{hp:8,v:2.7,r:1.3,au:3},{hp:4,v:3.2,r:1.05,au:1}];
-const count=S=>Math.min(S.mode==='last'?11:9,S.l+(S.nt-1));
+const kids=S=>S.H.filter(h=>h.on).length;
+const count=S=>Math.min(S.mode==='last'?11:9,S.l+(S.nt-1)+(kids(S)>2&&S.l>1?1:0)); // a third kid brings one more monster from the second wave on
+const coins=S=>K.coins+(kids(S)>2?3:0);
 const speed=S=>Math.min(S.mode==='last'?1.65:1.42,1+.05*(S.l-1)+.06*(S.nt-1));
 
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,dist=(a,b,c,d)=>Math.hypot(a-c,b-d);
 function rnd(S){S.sd=(S.sd+0x6D2B79F5)|0;let s=S.sd,t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
 
-function make(seed,mode,night){
+function make(seed,mode,night,on){ // on: who is playing, [1,1,0] for two kids; 2 is a computer friend
+  on=on||[1,1,0];
   const S={gid:seed,sd:seed,mode:mode||'team',nt:night||1,t:-3.2,l:0,ph:'play',win:-1,et:0,id:1,H:[],E:[],C:[],B:BOX.map(()=>0),R:[],fx:[],fn:0,st:[0,0,0,0]};
-  for(let i=0;i<2;i++)S.H.push({x:START[i][0],y:START[i][1],fx:i?-1:1,fy:0,hp:K.hearts,on:1,dn:0,rv:0,hid:-1,ht:0,inv:0,co:0,tc:0,n0:0,n1:0,c0:0});
-  for(let i=0;i<K.coins;i++)coin(S);
+  for(let i=0;i<3;i++)S.H.push({x:START[i][0],y:START[i][1],fx:i===1?-1:1,fy:0,hp:on[i]?K.hearts:0,on:on[i],dn:on[i]?0:1,rv:0,hid:-1,ht:0,inv:0,co:0,tc:0,n0:0,n1:0,c0:0});
+  for(let i=coins(S);i>0;i--)coin(S);
   return S;
 }
 function fx(S,k,x,y,a,b){S.fx.push([++S.fn,k,r2(x),r2(y),a||0,b||0]);if(S.fx.length>18)S.fx.shift()}
@@ -99,7 +103,7 @@ function step(S,dt,I){
   S.t+=dt;
   const last=S.mode==='last';
   const l=S.t<0?0:1+Math.floor(S.t/(last?K.levelLast:K.level));
-  if(!last&&S.t>=K.level*K.levels){S.ph='win';S.win=2;S.et=0;fx(S,'dawn',W/2,H/2);S.H.forEach(h=>{h.hid=-1});return}
+  if(!last&&S.t>=K.level*K.levels){S.ph='win';S.win=9;S.et=0;fx(S,'dawn',W/2,H/2);S.H.forEach(h=>{h.hid=-1});return}
   if(l>S.l){S.l=l;fx(S,'level',W/2,H/2,l)}
   for(let i=0;i<S.B.length;i++)if(S.B[i]>0)S.B[i]=Math.max(0,S.B[i]-dt);
   S.H.forEach((h,i)=>kid(S,h,i,I[i],dt));
@@ -108,7 +112,7 @@ function step(S,dt,I){
   const live=S.E.length+S.R.length;if(S.l>0)for(let n=live;n<count(S);n++)S.R.push(S.E.length||S.R.length?1+rnd(S)*1.5:.1);
   for(let i=S.R.length-1;i>=0;i--)if((S.R[i]-=dt)<=0){S.R.splice(i,1);spawn(S)}
   for(const e of S.E.slice()){mon(S,e,dt);if(S.ph!=='play')return}
-  S.ct=(S.ct||0)-dt;if(S.C.length<K.coins&&S.ct<=0){S.ct=K.coinGap;coin(S)}
+  S.ct=(S.ct||0)-dt;if(S.C.length<coins(S)&&S.ct<=0){S.ct=K.coinGap;coin(S)}
 }
 function spawn(S){
   let b=null,q=-1;for(const d of DOOR){let m=99;for(const h of S.H)if(!h.dn)m=Math.min(m,dist(h.x,h.y,d[0],d[1]));m=Math.min(m,11)+rnd(S)*3;if(m>q){q=m;b=d}}
@@ -118,10 +122,11 @@ function spawn(S){
 }
 function out(S,h,rest){if(h.hid<0)return;S.B[h.hid]=rest;h.hid=-1;h.ht=0}
 function kid(S,h,i,q,dt){
+  if(!h.on){h.dn=1;h.hid=-1;return}
   h.inv=Math.max(0,h.inv-dt);h.c0=Math.max(0,h.c0-dt);
   if(h.dn){
-    if(S.mode==='last')return;const f=S.H[1-i];
-    if(!f.dn&&f.hid<0&&dist(f.x,f.y,h.x,h.y)<1.45){h.rv+=dt/K.rescue;if(h.rv>=1){h.dn=0;h.rv=0;h.hp=2;h.inv=2.5;S.st[2]++;fx(S,'free',h.x,h.y,i)}}else h.rv=Math.max(0,h.rv-dt*.4);
+    if(S.mode==='last'||!h.on)return;
+    if(S.H.some(f=>!f.dn&&f.hid<0&&dist(f.x,f.y,h.x,h.y)<1.45)){h.rv+=dt/K.rescue;if(h.rv>=1){h.dn=0;h.rv=0;h.hp=2;h.inv=2.5;S.st[2]++;fx(S,'free',h.x,h.y,i)}}else h.rv=Math.max(0,h.rv-dt*.4);
     return;
   }
   if(q&&q.x!==undefined){
@@ -151,7 +156,8 @@ function caught(S,h,i,e){
   if(h.hid>=0)out(S,h,K.boxRest);
   if(h.hp>0){fx(S,'ow',h.x,h.y,i);return}
   h.hp=0;h.dn=1;h.rv=0;fx(S,'got',h.x,h.y,i);
-  if(S.mode==='last'){S.ph='over';S.win=1-i;S.et=0}
+  const up=S.H.filter(q=>!q.dn);
+  if(S.mode==='last'){if(up.length<2){S.ph='over';S.win=up.length?S.H.indexOf(up[0]):i;S.et=0}}
   else if(S.H.every(q=>q.dn)){S.ph='over';S.win=-1;S.et=0}
 }
 function mon(S,e,dt){
@@ -181,11 +187,13 @@ function mon(S,e,dt){
     if(dist(e.x,e.y,h.x,h.y)>.8&&e.t>-4){go(h.x,h.y,v);e.sh=0}else{e.sh=(e.sh||0)+dt;if(e.sh>.9){e.m='gloat';e.t=2;e.sh=0;fx(S,'grab',h.x,h.y,e.id);caught(S,h,i,e)}}break}
   }
 }
-/* ---- sending the whole picture to the other device in few letters ---- */
+/* someone new walks in while a together game is running */
+function join(S,i){const h=S.H[i];Object.assign(h,{on:1,dn:0,hp:K.hearts,hid:-1,ht:0,rv:0,inv:3,co:0});fx(S,'free',h.x,h.y,i,1)}
+/* ---- sending the whole picture to the other devices in few letters ---- */
 const HK=['x','y','fx','fy','hp','on','dn','rv','hid','ht','inv','co','tc','n0','n1','c0'],EK=['id','k','x','y','fx','hp','t','tg','lx','ly','bx','ns','kx','ky','lost','sh'];
 const MODES=['in','roam','look','chase','wind','gloat','dizzy','pull'];
 function pack(S){return{g:S.gid,d:S.sd,o:S.mode,n:S.nt,t:r2(S.t),l:S.l,p:S.ph,w:S.win,e:r2(S.et),i:S.id,H:S.H.map(h=>HK.map(k=>r2(h[k]))),E:S.E.map(e=>[MODES.indexOf(e.m)].concat(EK.map(k=>r2(e[k]||0)))),C:S.C.map(c=>[c.id,Math.round(c.x*10),Math.round(c.y*10)]),B:S.B.map(b=>Math.round(b*10)),R:S.R.map(r2),f:S.fx.slice(-12),z:S.fn,s:S.st}}
 function unpack(m){const S={gid:m.g,sd:m.d,mode:m.o==='last'?'last':'team',nt:+m.n||1,t:+m.t,l:+m.l,ph:m.p,win:m.w,et:+m.e,id:m.i,R:m.R||[],fx:m.f||[],fn:m.z,st:m.s||[0,0,0,0],B:(m.B||BOX.map(()=>0)).map(b=>b/10)};
   S.H=m.H.map(a=>{const h={};HK.forEach((k,i)=>h[k]=+a[i]||0);return h});S.E=(m.E||[]).map(a=>{const e={m:MODES[a[0]]||'roam'};EK.forEach((k,i)=>e[k]=+a[i+1]||0);return e});S.C=(m.C||[]).map(a=>({id:a[0],x:a[1]/10,y:a[2]/10}));return S}
-root.Sim={MAP,W,H,at,solid,BOX,FLOOR,DOOR,START,K,MON,make,step,walk,sees,open,toward,steps,boxNear,aim,pack,unpack,clamp,dist,r2,count,speed};
+root.Sim={join,kids,MAP,W,H,at,solid,BOX,FLOOR,DOOR,START,K,MON,make,step,walk,sees,open,toward,steps,boxNear,aim,pack,unpack,clamp,dist,r2,count,speed};
 })(typeof window!=='undefined'?window:globalThis);

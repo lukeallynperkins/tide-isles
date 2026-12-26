@@ -1,4 +1,4 @@
-/* Spooky Dark Warehouse: getting two devices to talk (from Hold the Fort, for two).
+/* Spooky Dark Warehouse: getting two or three devices to talk (from Hold the Fort).
    The database only introduces the devices to each other. After that they talk directly over the wifi.
    If a direct line can't be made, the same messages go through the database, a little slower.
    Every message is "how things are right now", so a lost one never matters. */
@@ -10,30 +10,30 @@ const DB=(root.SPOOKY_DB||'https://tide-isles-default-rtdb.firebaseio.com')+'/is
 const BASE={x:0,y:0,t:4e12};
 const hex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n))).map(b=>b.toString(16).padStart(2,'0')).join('');
 function Net(on){
-  const N={table:1,seat:-1,pid:'',rec:[null,null],seen:[0,0],heard:[-1e9,-1e9],link:[0,0],online:false,ready:false,stat:{put:0,putB:0,getB:0,rtc:0,rtcB:0}};
+  const N={table:1,seat:-1,pid:'',rec:[null,null,null],seen:[0,0,0],heard:[-1e9,-1e9,-1e9],link:[0,0,0],online:false,ready:false,stat:{put:0,putB:0,getB:0,rtc:0,rtcB:0}};
   const now=()=>Date.now();
   try{N.pid=localStorage.spookyPid||''}catch(_){}
   if(!N.pid){N.pid=hex(6);try{localStorage.spookyPid=N.pid}catch(_){}}
-  let es=null,k=hex(4),pcs=[null,null],off=0,putAt=0,busy=0,next=null,beatT=0,sat=0,wrong=0,tries=0,esAt=0,dead=false;
-  const key=i=>'sw'+N.table+'-'+i,url=p=>DB+'/'+p+'.json?print=silent';
+  let es=null,k=hex(4),pcs=[null,null,null],off=0,putAt=0,busy=0,next=null,beatT=0,sat=0,wrong=0,tries=0,esAt=0,dead=false;
+  const key=i=>'sx'+N.table+'-'+i,url=p=>DB+'/'+p+'.json?print=silent';
   function send(method,p,body,keep){const b=body===undefined?undefined:JSON.stringify(body);N.stat.put++;N.stat.putB+=b?b.length:0;
     return fetch(url(p),{method,body:b,keepalive:!!keep}).then(r=>{if(!r.ok)throw Error('http '+r.status);N.online=true;return r})}
   /* ---- listening ---- */
   function listen(){
     if(es)es.close();
-    const lo=encodeURIComponent('"sw'+N.table+'-"'),hi=encodeURIComponent('"sw'+N.table+'-~"');
+    const lo=encodeURIComponent('"sx'+N.table+'-"'),hi=encodeURIComponent('"sx'+N.table+'-~"');
     es=new EventSource(DB+'.json?orderBy='+encodeURIComponent('"$key"')+'&startAt='+lo+'&endAt='+hi);esAt=now();
     const got=(e,patch)=>{N.stat.getB+=e.data.length;esAt=now();N.online=true;let m;try{m=JSON.parse(e.data)}catch(_){return}if(m)apply(m.path,m.data,patch)};
     es.addEventListener('put',e=>got(e,false));es.addEventListener('patch',e=>got(e,true));
     es.addEventListener('keep-alive',()=>{esAt=now();N.online=true});
     es.onerror=()=>{N.online=false;const me=es;setTimeout(()=>{if(es===me&&!dead&&(es.readyState===2||now()-esAt>6000))listen()},1500)};
   }
-  const idx=id=>{const m=/^sw(\d+)-([01])$/.exec(id);return m&&+m[1]===N.table?+m[2]:-1};
+  const idx=id=>{const m=/^sx(\d+)-([0-2])$/.exec(id);return m&&+m[1]===N.table?+m[2]:-1};
   function apply(path,data,patch){
     const a=path.split('/').filter(Boolean);
     if(!a.length){
       if(patch){for(const id in data||{})setRec(idx(id),data[id])}
-      else{for(let i=0;i<2;i++)setRec(i,(data||{})[key(i)]||null);N.ready=true}
+      else{for(let i=0;i<3;i++)setRec(i,(data||{})[key(i)]||null);N.ready=true}
     }else{
       const i=idx(a[0]);if(i<0)return;
       if(a.length===1&&!patch)setRec(i,data);
@@ -65,16 +65,16 @@ function Net(on){
     if(m.k===pcsK[i]&&m.n<=lastN[i])return;pcsK[i]=m.k;lastN[i]=m.n;       // old or repeated
     N.heard[i]=now();on.msg&&on.msg(i,m,rtc);
   }
-  const lastN=[0,0],pcsK=['',''];let mn=0;
+  const lastN=[0,0,0],pcsK=['','',''];let mn=0;
   /* ---- sitting down and leaving ---- */
   N.sit=async(i,name)=>{
     N.seat=i;sat=0;wrong=0;k=hex(4);drop();
-    const r=Object.assign({},BASE,{p:N.pid,nm:name,k,b:{'.sv':'timestamp'}});
-    try{await send('PUT',key(i),r);sat=now();beatT=now();for(let j=0;j<2;j++)if(j!==i&&N.rec[j])signal(j,N.rec[j]);return true}catch(e){N.seat=-1;return false}
+    const r=Object.assign({},BASE,{p:N.pid,nm:name,k,v:root.SPOOKY_V||3,b:{'.sv':'timestamp'}});
+    try{await send('PUT',key(i),r);sat=now();beatT=now();for(let j=0;j<3;j++)if(j!==i&&N.rec[j])signal(j,N.rec[j]);return true}catch(e){N.seat=-1;return false}
   };
   N.leave=()=>{const i=N.seat;if(i<0)return;N.seat=-1;drop();next=null;const r=N.rec[i];if(!r||r.p===N.pid)send('DELETE',key(i),undefined,true).catch(()=>{});N.rec[i]=null};
-  N.move=t=>{N.leave();N.table=t;N.rec=[null,null];N.ready=false;listen()};
-  function drop(){pcs.forEach(p=>{if(p)try{p.pc.close()}catch(_){}});pcs=[null,null];N.link=[0,0]}
+  N.move=t=>{N.leave();N.table=t;N.rec=[null,null,null];N.ready=false;listen()};
+  function drop(){pcs.forEach(p=>{if(p)try{p.pc.close()}catch(_){}});pcs=[null,null,null];N.link=[0,0,0]}
   /* ---- direct line between two phones: the lower seat calls, the other answers ---- */
   function signal(j,r){
     if(!root.RTCPeerConnection||root.SPOOKY_NORTC||N.seat<0||!sat||!r.k||r.aw)return;const i=N.seat;let c=pcs[j];
@@ -99,7 +99,7 @@ function Net(on){
   /* ---- talking ---- */
   N.say=(m,slow)=>{ // m: this phone's news. slow: a lighter copy for the database route, if different
     if(N.seat<0||!sat)return;m.p=N.pid;m.k=k;m.n=++mn;const s=JSON.stringify(m);let need=false;
-    for(let j=0;j<2;j++){if(j===N.seat)continue;const c=pcs[j];
+    for(let j=0;j<3;j++){if(j===N.seat)continue;const c=pcs[j];
       if(N.link[j]&&c&&c.ch&&c.ch.readyState==='open'){if(c.ch.bufferedAmount<60000)try{c.ch.send(s)}catch(_){}}
       else if(N.rec[j]&&N.taken(j)&&!N.rec[j].aw)need=true}
     next=need?s:null;if(need)pump();
@@ -112,7 +112,7 @@ function Net(on){
     if(now()-beatT>3000){beatT=now();
       if(!r&&now()-sat>4000){N.sit(N.seat,on.name());return}
       send('PATCH',key(N.seat),{b:{'.sv':'timestamp'}}).catch(()=>{N.online=false})}
-    for(let j=0;j<2;j++)if(j!==N.seat&&N.rec[j]&&N.taken(j))signal(j,N.rec[j]);
+    for(let j=0;j<3;j++)if(j!==N.seat&&N.rec[j]&&N.taken(j))signal(j,N.rec[j]);
   }
   setInterval(()=>{beat();pump();on.change&&on.change()},300);
   document.addEventListener('visibilitychange',()=>{
@@ -121,7 +121,7 @@ function Net(on){
     else{ // back again: same seat, fresh lines
       busy=0;listen();N.back=now();if(!sat)return;k=hex(4);drop();
       const r=N.rec[N.seat];if(r&&r.p!==N.pid)return;
-      send('PATCH',key(N.seat),Object.assign({},BASE,{aw:null,k,p:N.pid,nm:on.name(),s0:null,s1:null,b:{'.sv':'timestamp'}})).catch(()=>{})}
+      send('PATCH',key(N.seat),Object.assign({},BASE,{aw:null,k,p:N.pid,nm:on.name(),s0:null,s1:null,s2:null,b:{'.sv':'timestamp'}})).catch(()=>{})}
   });
   root.addEventListener('pagehide',()=>{if(N.seat>=0){pcs.forEach((c,j)=>{if(c&&N.link[j])try{c.ch.send(JSON.stringify({p:N.pid,aw:1}))}catch(_){}});send('PATCH',key(N.seat),{aw:1,m:null},true).catch(()=>{})}});
   N.start=t=>{N.table=t;listen()};N.stop=()=>{dead=true;if(es)es.close();drop()};

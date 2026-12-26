@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Spooky Dark Warehouse</title>
-<meta name="claude:search" content="Spooky Dark Warehouse is a touch game for two kids on two devices. Run from many-eyed monsters in a really dark warehouse, hide in cardboard boxes, swing a spiky leaf and grab coins. Win together by lasting until morning, or be the last kid standing. The art comes from a child's glowing green pen drawing. Hide and seek, co-op survival.">
+<meta name="claude:search" content="Spooky Dark Warehouse is a touch game for two or three kids, each on their own device. Run from many-eyed monsters in a really dark warehouse, hide in cardboard boxes, swing a spiky leaf and grab coins. Win together by lasting until morning, or be the last kid standing. The art comes from a child's glowing green pen drawing. Hide and seek, co-op survival, multiplayer.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0c16"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
@@ -19,12 +19,14 @@ button:focus-visible{outline:4px solid var(--pen);outline-offset:3px}
 #poster{display:block;width:100%;height:46vh;height:46dvh;min-height:230px}
 .in{max-width:560px;margin:0 auto;padding:6px 16px calc(20px + env(safe-area-inset-bottom,0px))}
 h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.in2 #poster{height:27vh;height:27dvh;min-height:150px}
 #say{margin:2px 0 10px;font-size:21px;text-align:center;min-height:27px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.three .card{padding:8px 4px 10px;border-radius:22px}
 .card{border:0;border-radius:26px;padding:10px 8px 12px;text-align:center;background:#1b2036;font-size:20px;line-height:1.15}
 .card:active{transform:scale(.97)}
 .card canvas{display:block;width:100%;aspect-ratio:6/5;margin:0 0 6px}
-.k0{background:#5a2f0c}.k1{background:#0f3d5e}
+.k0{background:#5a2f0c}.k1{background:#0f3d5e}.k2{background:#3c2368}
 .mine{background:var(--paper);color:var(--ink)}
 .gone{cursor:default}.gone:active{transform:none}
 #modes{margin-top:14px}
@@ -52,9 +54,10 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   <div class="in">
     <h1>Spooky Dark Warehouse</h1>
     <p id="say" role="status">Which kid are you?</p>
-    <div class="two" id="kids">
+    <div class="three" id="kids">
       <button class="card k0" id="k0"><canvas id="a0" width="300" height="250"></canvas><span>Orange</span></button>
       <button class="card k1" id="k1"><canvas id="a1" width="300" height="250"></canvas><span>Blue</span></button>
+      <button class="card k2" id="k2"><canvas id="a2" width="300" height="250"></canvas><span>Purple</span></button>
     </div>
     <div class="two" id="modes" hidden>
       <button class="card" id="team"><canvas id="m0" width="300" height="250"></canvas>Win together</button>
@@ -75,5 +78,5 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
     <button class="line" id="lob">Pick again</button>
   </div></div>
 </div>
-<script src="sim.js"></script><script src="bot.js"></script><script src="art.js"></script><script src="net.js"></script><script src="game.js"></script>
+<script src="sim.js?v=3"></script><script src="bot.js?v=3"></script><script src="art.js?v=3"></script><script src="net.js?v=3"></script><script src="game.js?v=3"></script>
 </body></html>
